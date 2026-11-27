@@ -1,0 +1,10 @@
+{"_doc": "Driver-and-race explanation cases (real pre-race rows of the Milestone 1 modeling table). The actual result is shown in the UI only after predicting and is never given to the explainer.",
+ "cases": [
+  {"id": "ex1", "driver": "Lando Norris", "race": [2024, "Miami Grand Prix"]},
+  {"id": "ex2", "driver": "Max Verstappen", "race": [2023, "Japanese Grand Prix"]},
+  {"id": "ex3", "driver": "Max Verstappen", "race": [2024, "São Paulo Grand Prix"]},
+  {"id": "ex4", "driver": "Lando Norris", "race": [2024, "São Paulo Grand Prix"]},
+  {"id": "ex5", "driver": "Alexander Albon", "race": [2023, "Canadian Grand Prix"]},
+  {"id": "ex6", "driver": "Charles Leclerc", "race": [2024, "Monaco Grand Prix"]},
+  {"id": "ex7", "driver": "Lewis Hamilton", "race": [2024, "British Grand Prix"]}
+ ]}

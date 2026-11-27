@@ -1,0 +1,67 @@
+question,true,rule-based,"embedding (bge-small, masked)",hybrid (deployed),"embedding (bge-small, NOT masked)","embedding (all-MiniLM-L6-v2, masked)","embedding (bge-small, masked, no margin)"
+Tell me how many races Fernando Alonso won in 2006,driver_performance,driver_performance,rephrase,driver_performance,driver_performance,driver_performance,season_history
+What's Max Verstappen's points tally for the 2021 season?,driver_performance,driver_performance,rephrase,driver_performance,rephrase,driver_performance,driver_performance
+Give me Daniel Ricciardo's career podium count,driver_performance,driver_performance,rephrase,driver_performance,rephrase,driver_performance,podium_prediction
+On average where did Jenson Button finish at Interlagos?,driver_performance,circuit_facts,driver_performance,driver_performance,rephrase,driver_performance,driver_performance
+Which racer collected the most podium finishes between 2005 and 2009?,driver_performance,driver_performance,driver_performance,driver_performance,driver_performance,driver_performance,driver_performance
+How often did Kimi Raikkonen fail to finish in 2015?,driver_performance,driver_performance,driver_performance,driver_performance,rephrase,driver_performance,driver_performance
+What was Ferrari's points haul in 2022?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance
+How dependable were McLaren's cars from 2015 to 2017?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,rephrase,constructor_performance
+Count Red Bull's victories in 2013,constructor_performance,constructor_performance,constructor_performance,constructor_performance,rephrase,constructor_performance,constructor_performance
+How many times did a Williams finish on the podium between 2014 and 2016?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,driver_performance,constructor_performance,constructor_performance
+Which constructor had the best finishing record across 2010-2013?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,rephrase,constructor_performance
+Number of retirements for Haas in 2019,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,rephrase,constructor_performance
+Did Sebastian Vettel or Mark Webber finish in front more often?,head_to_head,head_to_head,head_to_head,head_to_head,head_to_head,rephrase,head_to_head
+Leclerc against Sainz at Ferrari: who came out on top?,head_to_head,head_to_head,head_to_head,head_to_head,rephrase,head_to_head,head_to_head
+How does Bottas stack up against Hamilton as teammates?,head_to_head,head_to_head,head_to_head,head_to_head,rephrase,head_to_head,head_to_head
+Pit Alonso against Raikkonen in their Ferrari years,head_to_head,head_to_head,rephrase,head_to_head,head_to_head,pit_stops,head_to_head
+Rosberg or Hamilton - who had the upper hand in 2016?,head_to_head,head_to_head,rephrase,head_to_head,head_to_head,head_to_head,head_to_head
+Norris compared with Piastri in 2024,head_to_head,head_to_head,head_to_head,head_to_head,podium_prediction,head_to_head,head_to_head
+Who took victory at the 2017 Singapore Grand Prix?,race_facts,race_facts,race_facts,race_facts,race_facts,race_facts,race_facts
+Name the top three at the 2020 Turkish Grand Prix,race_facts,race_facts,race_facts,race_facts,race_facts,race_facts,race_facts
+Which driver had the quickest lap at the 2022 Japanese Grand Prix?,race_facts,race_facts,race_facts,race_facts,rephrase,race_facts,race_facts
+List the retirements from the 2021 Hungarian Grand Prix,race_facts,race_facts,race_facts,race_facts,qualifying_grid,race_facts,race_facts
+On what date was the 2010 Canadian Grand Prix run?,race_facts,race_facts,race_facts,race_facts,season_history,race_facts,race_facts
+Show the full classification of the 2023 Dutch Grand Prix,race_facts,race_facts,race_facts,race_facts,rephrase,race_facts,race_facts
+Which country hosts Interlagos?,circuit_facts,circuit_facts,circuit_facts,circuit_facts,rephrase,circuit_facts,circuit_facts
+How many championship races has Spa-Francorchamps staged?,circuit_facts,season_history,circuit_facts,circuit_facts,circuit_facts,circuit_facts,circuit_facts
+Which driver is the most successful ever at Silverstone?,circuit_facts,circuit_facts,circuit_facts,circuit_facts,circuit_facts,rephrase,circuit_facts
+What Grands Prix were run at Imola between 2020 and 2024?,circuit_facts,circuit_facts,circuit_facts,circuit_facts,race_facts,circuit_facts,circuit_facts
+In what year did Baku first appear on the calendar?,circuit_facts,season_history,circuit_facts,circuit_facts,rephrase,circuit_facts,circuit_facts
+Tell me where the Yas Marina circuit is located,circuit_facts,circuit_facts,circuit_facts,circuit_facts,rephrase,circuit_facts,circuit_facts
+Who started from pole at the 2018 Brazilian Grand Prix?,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid
+How many times did Leclerc qualify first in 2019?,qualifying_grid,qualifying_grid,rephrase,qualifying_grid,rephrase,rephrase,qualifying_grid
+Who climbed the most places during the 2023 Miami Grand Prix?,qualifying_grid,race_facts,qualifying_grid,qualifying_grid,qualifying_grid,rephrase,qualifying_grid
+How often did Ocon reach Q3 in 2021?,qualifying_grid,qualifying_grid,rephrase,qualifying_grid,season_history,qualifying_grid,driver_performance
+Which driver secured the most pole positions in 2011?,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid,driver_performance,qualifying_grid,qualifying_grid
+Who lined up on the front row for the 2022 British Grand Prix?,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid,qualifying_grid
+Quickest stop of the 2021 Austrian Grand Prix?,pit_stops,pit_stops,rephrase,pit_stops,rephrase,race_facts,pit_stops
+How many times did each driver stop during the 2023 Belgian Grand Prix?,pit_stops,pit_stops,pit_stops,pit_stops,rephrase,pit_stops,pit_stops
+Average pit lane time for Perez in 2022,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops
+Which crew was quickest in the pits during 2021?,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops
+How many stops did Norris make at the 2024 British Grand Prix?,pit_stops,pit_stops,pit_stops,pit_stops,rephrase,pit_stops,pit_stops
+What was the slowest stop of the 2019 Monaco Grand Prix?,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,race_facts,pit_stops
+Who topped the points table in 2008?,season_history,season_history,season_history,season_history,season_history,season_history,season_history
+How many different drivers took part in the 2017 season?,season_history,rephrase,season_history,season_history,season_history,season_history,season_history
+Who moved to a new team between 2022 and 2023?,season_history,rephrase,season_history,season_history,season_history,season_history,season_history
+Which team scored the most points in 2005?,season_history,season_history,rephrase,season_history,season_history,constructor_performance,constructor_performance
+How many rounds made up the 2019 calendar?,season_history,season_history,season_history,season_history,season_history,rephrase,season_history
+Give me the top 3 of the 2003 drivers' championship,season_history,season_history,rephrase,season_history,rephrase,podium_prediction,podium_prediction
+What is Lewis Hamilton's date of birth?,driver_profile,driver_profile,driver_profile,driver_profile,rephrase,driver_profile,driver_profile
+Where does Valtteri Bottas come from?,driver_profile,driver_performance,driver_profile,driver_profile,driver_performance,driver_profile,driver_profile
+Which constructors did Sergio Perez race for?,driver_profile,driver_performance,rephrase,rephrase,rephrase,driver_profile,driver_profile
+When did Mick Schumacher make his first start?,driver_profile,driver_performance,driver_profile,driver_profile,driver_profile,driver_profile,driver_profile
+What race number does Yuki Tsunoda use?,driver_profile,driver_profile,driver_profile,driver_profile,podium_prediction,driver_profile,driver_profile
+Give me a profile of Nico Hulkenberg,driver_profile,driver_performance,driver_profile,driver_profile,rephrase,driver_profile,driver_profile
+Estimate Sainz's chance of a top three at the 2024 Australian Grand Prix,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
+Will Russell be on the podium at Silverstone 2024 if he starts on pole?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
+Predict Leclerc's result at the 2023 Monaco Grand Prix,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
+What does the model say about Alonso at the 2023 Bahrain Grand Prix from 5th?,podium_prediction,race_facts,podium_prediction,podium_prediction,rephrase,podium_prediction,podium_prediction
+Could Perez finish top three at the 2023 Azerbaijan Grand Prix?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
+Podium probability for Hamilton at the 2024 Belgian Grand Prix,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
+What's the best pizza in Naples?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope
+How much is Lewis Hamilton paid by Ferrari?,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope,out_of_scope,out_of_scope
+Which tyre compound did Verstappen start the 2023 Dutch Grand Prix on?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope
+Who won the 2024 Sprint in China?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope
+Will it rain at the next race in Spa?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope
+Who is the current Mercedes team principal?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope

@@ -1,0 +1,22 @@
+# secrets
+.env
+milestone2_kg/config.txt
+# data copied from Kaggle at build time
+milestone2_kg/*.csv
+data/*
+!data/README.md
+# environment / build
+.venv/
+venv/
+build/
+__pycache__/
+*.pyc
+.pytest_cache/
+.ipynb_checkpoints/
+.DS_Store
+.vscode/
+.idea/
+# runtime logs (a sample session log is committed in logs/sample_turns.jsonl)
+logs/turns.jsonl
+# assignment handout
+GUC_*.pdf

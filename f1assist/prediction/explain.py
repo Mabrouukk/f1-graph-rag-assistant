@@ -1,0 +1,179 @@
+"""Prediction explainer: run the saved model on one row, compute the live local explanation, fetch
+pre-race graph facts (strictly before the race date) and ask a language model to explain the result
+without causal language. Also provides the deterministic fallback and the fidelity check."""
+from __future__ import annotations
+
+import re
+
+from .. import entities as E
+from ..kg import get_kg
+from ..llm import API_ERROR, chat
+from ..templates import T
+from . import model as M
+from .features import LABEL, SPEC, to_display
+
+# words a reader would use for each feature (for the fidelity metric)
+FEATURE_TERMS = {
+    "grid_pos": ["grid", "starting position", "starting slot", "starts from", "starting from", "start from", "pole", "p1", "p2", "p3", "slot"],
+    "front_row": ["front row", "front-row"],
+    "pit_lane_start": ["pit lane", "pit-lane"],
+    "quali_pos": ["qualifying position", "qualified", "qualifying result"],
+    "quali_gap_pct": ["gap to pole", "off pole", "slower than pole", "qualifying gap", "qualifying pace", "gap"],
+    "grid_vs_quali": ["penalty", "grid minus qualifying", "dropped back", "grid drop"],
+    "drv_podium_rate_last5": ["recent podium", "last 5 starts", "last five starts", "recent form", "podium rate"],
+    "drv_finish_pct_last5": ["finishing percentile", "recent finishing", "recent finishes", "average finish"],
+    "drv_dnf_rate_last10": ["dnf rate", "retirement rate", "did not finish", "dnfs"],
+    "drv_career_starts": ["career starts", "experience", "starts in his career", "earlier starts"],
+    "drv_career_podium_rate": ["career podium", "career record"],
+    "con_podium_rate_last5": ["team podium", "team's podium", "team's recent podium", "car's recent podium"],
+    "con_finish_pct_last5": ["team finishing", "team's finishing", "team's recent finishes", "team's average finish", "car's recent"],
+    "con_mech_dnf_rate_last10": ["mechanical", "reliability"],
+    "drv_champ_pos_before": ["championship position", "in the championship", "championship standing", "standings position"],
+    "drv_points_share_before": ["points share", "share of the leader", "leader's points", "% of the leader", "percentage of the leader", "points relative to the leader", "points tally"],
+    "drv_wins_before": ["wins this season", "wins so far", "season wins", "wins before"],
+    "con_champ_pos_before": ["team championship", "constructors' championship", "constructors championship", "team's championship"],
+    "con_points_share_before": ["team points", "team's points", "leading team", "percentage of the leading team", "team's points share"],
+    "field_size": ["field size", "cars starting", "starters", "number of cars"],
+}
+CAUSAL_RE = re.compile(r"\b(because of|caused|causes|cause|due to|leads? to|results? in|thanks to|makes? (him|her|it)|"
+                       r"ensures?|guarantees?|is why|responsible for)\b", re.I)
+
+PERSONA = ("You are PitWall, a friendly Formula 1 analyst who explains a podium-prediction model to fans who know racing "
+           "but not statistics.")
+TASK = """Explain this prediction to a non-technical Formula 1 fan in 4 to 6 sentences.
+1. Start with the predicted podium probability and the predicted class, exactly as given.
+2. Say which features pushed the probability UP and which pushed it DOWN, naming the 2-3 strongest of each and roughly how much (in percentage points, as given).
+3. Describe contributions as what the model relies on ("the model relies on...", "this pushed the estimate up"), never as causes of a podium. Do not use words such as "because", "causes", "leads to", "due to" or "guarantees" about features.
+4. You may mention the pre-race graph facts as background, but only those listed; they were not inputs of the model.
+5. Do not invent any feature, value, fact or result that is not in the context, and do not say how the race actually ended."""
+
+
+TASK_V2 = TASK + """
+6. Use plain racing language for features, never the technical feature names: e.g. "starting third on the grid",
+   "his recent podium record", "how the team has finished lately", "his place in the championship".
+7. Put the explanation in this order: the probability, what pushed it up, what pushed it down, then one sentence of background facts."""
+
+
+def _fmt(name, value):
+    if value is None:
+        return "not applicable"
+    s = SPEC[name]
+    v = to_display(name, value)
+    if s.kind == "pct":
+        return f"{v:.1f}%"
+    if s.kind in ("bool", "derived") and name != "grid_vs_quali":
+        return "yes" if value else "no"
+    if name == "quali_gap_pct":
+        return f"{value:.2f}% slower than pole"
+    return f"{v:g}"
+
+
+def graph_facts(driver_id: int, race: dict | None, constructor_id: int | None) -> list[dict]:
+    """Pre-race facts from the knowledge graph, restricted to races dated strictly before the scored race."""
+    if race is None:
+        return []
+    kg = get_kg()
+    facts = []
+    for name, params in [("pre_driver_circuit_record", {"driver_id": driver_id, "circuit_id": race["circuit_id"], "before_date": race["date"]}),
+                         ("pre_driver_season_so_far", {"driver_id": driver_id, "before_date": race["date"], "season": race["year"]}),
+                         ("pre_constructor_reliability", {"constructor_id": constructor_id, "before_date": race["date"]})]:
+        if any(v is None for v in params.values()):
+            continue
+        rows = get_kg().run(T[name].cypher, params) if kg else []
+        if rows and any(v not in (None, 0) for k, v in rows[0].items() if k not in ("driver", "circuit", "constructor")):
+            facts.append({"template": name, "description": T[name].description, "cypher": T[name].cypher.strip(),
+                          "params": params, "row": rows[0]})
+    return facts
+
+
+def top_contributions(contrib: dict, k: int = 3):
+    pos = sorted([(f, v) for f, v in contrib.items() if v > 0], key=lambda x: -x[1])[:k]
+    neg = sorted([(f, v) for f, v in contrib.items() if v < 0], key=lambda x: x[1])[:k]
+    return pos, neg
+
+
+def build_messages(driver: str, race_label: str, row: dict, pred: dict, shap: dict, facts: list[dict], global_imp: list[dict],
+                   version: int = 2):
+    pos, neg = top_contributions(shap["contributions"])
+    feat_lines = "\n".join(f"- {LABEL[f]}: {_fmt(f, row.get(f))}" for f in M.features())
+    up = "\n".join(f"- {LABEL[f]} = {_fmt(f, row.get(f))}: +{v * 100:.1f} percentage points" for f, v in pos) or "- none"
+    down = "\n".join(f"- {LABEL[f]} = {_fmt(f, row.get(f))}: {v * 100:.1f} percentage points" for f, v in neg) or "- none"
+    glob = "\n".join(f"- {LABEL[g['feature']]} (mean |SHAP| {g['mean_abs_shap'] * 100:.1f} pp)" for g in global_imp[:6])
+    fact_lines = "\n".join(f"- {f['description']}: " + ", ".join(f"{k}={v}" for k, v in f["row"].items()) for f in facts) or "- none available"
+    ctx = (f"### Context\nDriver: {driver}\nRace: {race_label}\n"
+           f"Predicted podium probability: {pred['probability'] * 100:.1f}%\n"
+           f"Predicted class: {'PODIUM' if pred['podium'] else 'NO PODIUM'} (decision threshold {pred['threshold'] * 100:.1f}%, chosen on validation in Milestone 1)\n"
+           f"Average prediction before looking at this driver's features (SHAP base value): {shap['base_value'] * 100:.1f}%\n"
+           f"Feature values:\n{feat_lines}\n"
+           f"Strongest contributions pushing the probability UP (live SHAP for this row):\n{up}\n"
+           f"Strongest contributions pushing the probability DOWN:\n{down}\n"
+           f"Global SHAP importance found in Milestone 1 (300 test rows):\n{glob}\n"
+           f"Pre-race facts from the knowledge graph (races strictly before this race):\n{fact_lines}")
+    return [{"role": "system", "content": PERSONA},
+            {"role": "user", "content": ctx + "\n\n### Task\n" + (TASK_V2 if version >= 2 else TASK)}]
+
+
+def fallback_explanation(row, pred, shap) -> str:
+    pos, neg = top_contributions(shap["contributions"])
+    up = ", ".join(f"{LABEL[f].lower()} ({_fmt(f, row.get(f))}, +{v * 100:.1f} pp)" for f, v in pos) or "nothing"
+    down = ", ".join(f"{LABEL[f].lower()} ({_fmt(f, row.get(f))}, {v * 100:.1f} pp)" for f, v in neg) or "nothing"
+    return (f"The model gives a {pred['probability'] * 100:.1f}% podium probability ({'podium' if pred['podium'] else 'no podium'} "
+            f"at the {pred['threshold'] * 100:.1f}% threshold), starting from an average of {shap['base_value'] * 100:.1f}%. "
+            f"Pushing the estimate up: {up}. Pushing it down: {down}. These are what the model relies on, not causes of the result.")
+
+
+def explain(driver_id: int, race: dict | None, constructor_id: int | None, row: dict, model_id: str, call_llm: bool = True,
+            with_lime: bool = True, version: int = 2):
+    pred = M.predict(row)
+    shap = M.shap_local(row)
+    facts = graph_facts(driver_id, race, constructor_id)
+    msgs = build_messages(E.driver_name(driver_id), E.race_label(race["id"]) if race else "an unspecified race", row, pred, shap,
+                          facts, M.global_importance(), version=version)
+    if call_llm:
+        res = chat(model_id, msgs, max_tokens=500)
+    else:
+        from ..llm import LLMResult
+        res = LLMResult(model_id, "", False, error="LLM disabled")
+    text = res.text if res.ok else fallback_explanation(row, pred, shap)
+    out = {"prediction": pred, "shap": shap, "facts": facts, "messages": msgs, "explanation": text, "ok": res.ok,
+           "error": "" if res.ok else API_ERROR, "error_detail": res.error, "model": model_id, "latency_s": res.latency_s,
+           "input_tokens": res.input_tokens, "output_tokens": res.output_tokens}
+    if with_lime:
+        out["lime"] = M.lime_local(row)
+    return out
+
+
+def _norm_text(text: str) -> str:
+    t = text.lower()
+    for ch in ("\u2011", "\u2010", "\u2013", "\u2014"):
+        t = t.replace(ch, "-")
+    return t.replace("\u202f", " ").replace("\u00a0", " ")
+
+
+def mentioned_features(text: str) -> set[str]:
+    """Features a reader would recognise in the text (longest phrase first, each occurrence counted once)."""
+    t = _norm_text(text)
+    pairs = []
+    for f, terms in FEATURE_TERMS.items():
+        for term in set(terms + [LABEL[f].lower(), LABEL[f].split(",")[0].lower()]):
+            pairs.append((term, f))
+    found = set()
+    for term, f in sorted(pairs, key=lambda x: -len(x[0])):
+        pat = r"(?<![a-z])" + re.escape(term) + r"(?![a-z])"
+        if re.search(pat, t):
+            found.add(f)
+            t = re.sub(pat, " ", t)
+    return found
+
+
+def fidelity(text: str, contributions: dict, k: int = 3) -> dict:
+    """Do the features named in the explanation match the strongest local contributions?"""
+    pos, neg = top_contributions(contributions, k)
+    top = {f for f, _ in pos + neg}
+    top_abs = {f for f, _ in sorted(contributions.items(), key=lambda kv: -abs(kv[1]))[:2 * k]}
+    named = mentioned_features(text)
+    # grid features overlap in wording ("pole", "front row"): credit the grid group once
+    recall = len(named & top) / len(top) if top else 1.0
+    precision = len(named & top_abs) / len(named) if named else 0.0
+    return {"named": sorted(named), "top_local": sorted(top), "recall_top": round(recall, 3), "precision": round(precision, 3),
+            "causal_flag": bool(CAUSAL_RE.search(text))}

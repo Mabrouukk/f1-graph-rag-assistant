@@ -1,0 +1,122 @@
+[
+  {
+    "approach": "rule-based",
+    "accuracy": 0.7576,
+    "abstained": 0.0303,
+    "accuracy_when_answering": 0.7812,
+    "ms_per_question": 0.5,
+    "per_class_recall": {
+      "driver_performance": 0.6666666666666666,
+      "constructor_performance": 0.5,
+      "head_to_head": 1.0,
+      "race_facts": 1.0,
+      "circuit_facts": 0.6666666666666666,
+      "qualifying_grid": 0.8333333333333334,
+      "pit_stops": 1.0,
+      "season_history": 0.6666666666666666,
+      "driver_profile": 0.3333333333333333,
+      "podium_prediction": 0.6666666666666666,
+      "out_of_scope": 1.0
+    }
+  },
+  {
+    "approach": "embedding (bge-small, masked)",
+    "accuracy": 0.7576,
+    "abstained": 0.2273,
+    "accuracy_when_answering": 0.9804,
+    "ms_per_question": 64.4,
+    "per_class_recall": {
+      "driver_performance": 0.6666666666666666,
+      "constructor_performance": 0.5,
+      "head_to_head": 0.6666666666666666,
+      "race_facts": 0.8333333333333334,
+      "circuit_facts": 1.0,
+      "qualifying_grid": 0.6666666666666666,
+      "pit_stops": 0.8333333333333334,
+      "season_history": 0.6666666666666666,
+      "driver_profile": 0.6666666666666666,
+      "podium_prediction": 1.0,
+      "out_of_scope": 0.8333333333333334
+    }
+  },
+  {
+    "approach": "hybrid (deployed)",
+    "accuracy": 0.9394,
+    "abstained": 0.0455,
+    "accuracy_when_answering": 0.9841,
+    "ms_per_question": 5.8,
+    "per_class_recall": {
+      "driver_performance": 1.0,
+      "constructor_performance": 0.5,
+      "head_to_head": 1.0,
+      "race_facts": 1.0,
+      "circuit_facts": 1.0,
+      "qualifying_grid": 1.0,
+      "pit_stops": 1.0,
+      "season_history": 1.0,
+      "driver_profile": 0.8333333333333334,
+      "podium_prediction": 1.0,
+      "out_of_scope": 1.0
+    }
+  },
+  {
+    "approach": "embedding (bge-small, NOT masked)",
+    "accuracy": 0.5,
+    "abstained": 0.3636,
+    "accuracy_when_answering": 0.7857,
+    "ms_per_question": 7.2,
+    "per_class_recall": {
+      "driver_performance": 0.3333333333333333,
+      "constructor_performance": 0.6666666666666666,
+      "head_to_head": 0.5,
+      "race_facts": 0.3333333333333333,
+      "circuit_facts": 0.3333333333333333,
+      "qualifying_grid": 0.5,
+      "pit_stops": 0.5,
+      "season_history": 0.8333333333333334,
+      "driver_profile": 0.16666666666666666,
+      "podium_prediction": 0.8333333333333334,
+      "out_of_scope": 0.5
+    }
+  },
+  {
+    "approach": "embedding (all-MiniLM-L6-v2, masked)",
+    "accuracy": 0.7273,
+    "abstained": 0.1667,
+    "accuracy_when_answering": 0.8727,
+    "ms_per_question": 344.0,
+    "per_class_recall": {
+      "driver_performance": 1.0,
+      "constructor_performance": 0.16666666666666666,
+      "head_to_head": 0.6666666666666666,
+      "race_facts": 1.0,
+      "circuit_facts": 0.8333333333333334,
+      "qualifying_grid": 0.6666666666666666,
+      "pit_stops": 0.6666666666666666,
+      "season_history": 0.5,
+      "driver_profile": 0.6666666666666666,
+      "podium_prediction": 0.8333333333333334,
+      "out_of_scope": 1.0
+    }
+  },
+  {
+    "approach": "embedding (bge-small, masked, no margin)",
+    "accuracy": 0.8636,
+    "abstained": 0.0152,
+    "accuracy_when_answering": 0.8769,
+    "ms_per_question": 5.6,
+    "per_class_recall": {
+      "driver_performance": 0.8333333333333334,
+      "constructor_performance": 0.5,
+      "head_to_head": 1.0,
+      "race_facts": 1.0,
+      "circuit_facts": 1.0,
+      "qualifying_grid": 0.8333333333333334,
+      "pit_stops": 1.0,
+      "season_history": 0.6666666666666666,
+      "driver_profile": 0.6666666666666666,
+      "podium_prediction": 1.0,
+      "out_of_scope": 1.0
+    }
+  }
+]

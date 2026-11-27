@@ -1,0 +1,279 @@
+{
+  "model": "Logistic regression (baseline)",
+  "threshold": 0.21697103197304057,
+  "features": [
+    "grid_pos",
+    "front_row",
+    "pit_lane_start",
+    "quali_pos",
+    "quali_gap_pct",
+    "grid_vs_quali",
+    "drv_podium_rate_last5",
+    "drv_finish_pct_last5",
+    "drv_dnf_rate_last10",
+    "drv_career_starts",
+    "drv_career_podium_rate",
+    "con_podium_rate_last5",
+    "con_finish_pct_last5",
+    "con_mech_dnf_rate_last10",
+    "drv_champ_pos_before",
+    "drv_points_share_before",
+    "drv_wins_before",
+    "con_champ_pos_before",
+    "con_points_share_before",
+    "field_size"
+  ],
+  "feature_groups": {
+    "grid": [
+      "grid_pos",
+      "front_row",
+      "pit_lane_start"
+    ],
+    "qualifying": [
+      "quali_pos",
+      "quali_gap_pct",
+      "grid_vs_quali"
+    ],
+    "driver_form": [
+      "drv_podium_rate_last5",
+      "drv_finish_pct_last5",
+      "drv_dnf_rate_last10",
+      "drv_career_starts",
+      "drv_career_podium_rate"
+    ],
+    "constructor_form": [
+      "con_podium_rate_last5",
+      "con_finish_pct_last5",
+      "con_mech_dnf_rate_last10"
+    ],
+    "standings": [
+      "drv_champ_pos_before",
+      "drv_points_share_before",
+      "drv_wins_before",
+      "con_champ_pos_before",
+      "con_points_share_before"
+    ],
+    "context": [
+      "field_size"
+    ]
+  },
+  "train_seasons": [
+    1994,
+    2019
+  ],
+  "validation_seasons": [
+    2020,
+    2021
+  ],
+  "test_seasons": [
+    2022,
+    2024
+  ],
+  "test_metrics": {
+    "PR-AUC": 0.7264440213270548,
+    "ROC-AUC": 0.9374060599849697,
+    "F1": 0.665406427221172
+  },
+  "imputer_medians": {
+    "grid_pos": 11.0,
+    "front_row": 0.0,
+    "pit_lane_start": 0.0,
+    "quali_pos": 11.0,
+    "quali_gap_pct": 1.9609538039787155,
+    "grid_vs_quali": 0.0,
+    "drv_podium_rate_last5": 0.0,
+    "drv_finish_pct_last5": 0.5172173913043479,
+    "drv_dnf_rate_last10": 0.3,
+    "drv_career_starts": 62.0,
+    "drv_career_podium_rate": 0.04716981132075472,
+    "con_podium_rate_last5": 0.0,
+    "con_finish_pct_last5": 0.5187301587301587,
+    "con_mech_dnf_rate_last10": 0.15,
+    "drv_champ_pos_before": 11.0,
+    "drv_points_share_before": 0.075,
+    "drv_wins_before": 0.0,
+    "con_champ_pos_before": 6.0,
+    "con_points_share_before": 0.112,
+    "field_size": 22.0
+  },
+  "ranges_1994_2024": {
+    "grid_pos": {
+      "min": 1.0,
+      "max": 26.0,
+      "p01": 1.0,
+      "p50": 11.0,
+      "p99": 24.0,
+      "missing_share": 0.0
+    },
+    "front_row": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.0,
+      "p99": 1.0,
+      "missing_share": 0.0
+    },
+    "pit_lane_start": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.0,
+      "p99": 0.0,
+      "missing_share": 0.0
+    },
+    "quali_pos": {
+      "min": 1.0,
+      "max": 26.0,
+      "p01": 1.0,
+      "p50": 11.0,
+      "p99": 24.0,
+      "missing_share": 0.1474631751227496
+    },
+    "quali_gap_pct": {
+      "min": 0.0,
+      "max": 45.59564946468022,
+      "p01": 0.0,
+      "p50": 1.8359269943721168,
+      "p99": 12.42716710545369,
+      "missing_share": 0.15990180032733226
+    },
+    "grid_vs_quali": {
+      "min": -9.0,
+      "max": 23.0,
+      "p01": -3.0,
+      "p50": 0.0,
+      "p99": 7.829999999999927,
+      "missing_share": 0.1474631751227496
+    },
+    "drv_podium_rate_last5": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.0,
+      "p99": 1.0,
+      "missing_share": 0.011292962356792145
+    },
+    "drv_finish_pct_last5": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.022111111111111192,
+      "p50": 0.5182843472317156,
+      "p99": 0.876380952380953,
+      "missing_share": 0.011292962356792145
+    },
+    "drv_dnf_rate_last10": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.2,
+      "p99": 1.0,
+      "missing_share": 0.011292962356792145
+    },
+    "drv_career_starts": {
+      "min": 0.0,
+      "max": 401.0,
+      "p01": 0.0,
+      "p50": 70.0,
+      "p99": 328.0,
+      "missing_share": 0.0
+    },
+    "drv_career_podium_rate": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.04716981132075472,
+      "p99": 0.6257629685725106,
+      "missing_share": 0.011292962356792145
+    },
+    "con_podium_rate_last5": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.0,
+      "p99": 0.9,
+      "missing_share": 0.004500818330605565
+    },
+    "con_finish_pct_last5": {
+      "min": 0.024285714285714285,
+      "max": 1.0,
+      "p01": 0.06956521739130435,
+      "p50": 0.5210526315789472,
+      "p99": 0.8474586466165416,
+      "missing_share": 0.004500818330605565
+    },
+    "con_mech_dnf_rate_last10": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.1,
+      "p99": 0.55,
+      "missing_share": 0.004500818330605565
+    },
+    "drv_champ_pos_before": {
+      "min": 1.0,
+      "max": 44.0,
+      "p01": 1.0,
+      "p50": 11.0,
+      "p99": 25.0,
+      "missing_share": 0.08666121112929624
+    },
+    "drv_points_share_before": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.0793000260213375,
+      "p99": 1.0,
+      "missing_share": 0.0
+    },
+    "drv_wins_before": {
+      "min": 0.0,
+      "max": 18.0,
+      "p01": 0.0,
+      "p50": 0.0,
+      "p99": 7.0,
+      "missing_share": 0.0
+    },
+    "con_champ_pos_before": {
+      "min": 1.0,
+      "max": 14.0,
+      "p01": 1.0,
+      "p50": 6.0,
+      "p99": 12.0,
+      "missing_share": 0.06309328968903437
+    },
+    "con_points_share_before": {
+      "min": 0.0,
+      "max": 1.0,
+      "p01": 0.0,
+      "p50": 0.1170691968564309,
+      "p99": 1.0,
+      "missing_share": 0.0
+    },
+    "field_size": {
+      "min": 6.0,
+      "max": 26.0,
+      "p01": 18.0,
+      "p50": 21.0,
+      "p99": 26.0,
+      "missing_share": 0.0
+    }
+  },
+  "random_state": 42,
+  "shap": {
+    "explainer": "shap.Explainer(predict_p, shap.maskers.Independent(background)) = permutation SHAP",
+    "background": "100 training rows from 2003-2019, sample(random_state=42)",
+    "seed": 42
+  },
+  "lime": {
+    "discretize_continuous": true,
+    "num_features": 10,
+    "num_samples": 5000,
+    "random_state": 42
+  },
+  "library_versions": {
+    "sklearn": "1.9.1",
+    "pandas": "2.3.3",
+    "numpy": "2.5.5",
+    "shap": "0.54.1"
+  }
+}
