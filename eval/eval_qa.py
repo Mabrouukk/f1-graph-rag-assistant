@@ -63,7 +63,7 @@ def main():
                 elif tr.get("rows") != gold_rows[: len(tr.get("rows"))] and tr.get("rows")[:1] != gold_rows[:1]:
                     rec.update(stage_ok=False, failure_stage="query", detail="rows differ from the gold template's rows")
             if final.kind == "answer":
-                contexts.append({"id": item["id"], "intent": item["intent"], "category": item["category"], "question": item["turns"][-1],
+                contexts.append({"id": item["id"], "intent": item["intent"], "category": item["category"], "question": final.message,
                                  "conversation": item["turns"], "pipeline_intent": tr["intent"], "template": tr["template"],
                                  "template_description": tr["template_description"], "scope": tr["scope"], "slots": tr["slots"],
                                  "rows": tr["rows"], "gold_rows": gold_rows, "answer_columns": item["answer_columns"], "k": item["k"],

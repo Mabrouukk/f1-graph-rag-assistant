@@ -1,0 +1,199 @@
+---
+title: "PitWall – a Graph-RAG Formula 1 Assistant"
+subtitle: "ACL Milestone 3 · German University in Cairo · Dr. Nourhan Ehab"
+---
+
+**Team** · Mahmoud Ahmed Mabrouk Ghobashy (58-2432) · Zain Abdullah (58-0726) · Marawan Lasheen (58-6465) · Omar Salah (58-6370)
+
+| Part | Owner |
+|---|---|
+| 1 – Intent classification and entity extraction | Zain Abdullah (58-0726) |
+| 2 – Graph retrieval, podium prediction and explanation, QA test set, error analysis | Marawan Lasheen (58-6465) |
+| 3 – LLM layer, model comparison, zero/few-shot, metrics, before/after | Mahmoud Ahmed Mabrouk Ghobashy (58-2432) |
+| 4 – Session state, follow-ups, clarification, logging, Streamlit app, input validation | Omar Salah (58-6370) |
+
+# 1. Overview
+
+PitWall answers Formula 1 questions from the **Milestone 2 Neo4j knowledge graph**. It also runs the **Milestone 1 podium model** and explains its predictions. The graph and the model supply every fact. The language model only turns retrieved facts into sentences, and it never writes Cypher. When a question cannot be answered from the graph, the assistant says so: it refuses out-of-scope questions, reports empty results, and asks the user when an entity is missing or ambiguous.
+
+The graph schema is unchanged. The Milestone 2 loader `Create_kg.py` is used byte-for-byte; it has {{KG_NODES}} nodes and {{KG_RELS}} relationships. The podium model is **not retrained**. `scripts/export_m1_model.py` executes the original Milestone 1 notebook and saves the fitted pipeline to `models/`. The export reproduces the Milestone 1 test scores exactly ({{M1_METRICS}}). The app only loads that file.
+
+# 2. System architecture
+
+![Pipeline: preprocessing → session state → retrieval → language model → interface, plus the separate prediction path; both paths share one knowledge graph.](figures/architecture.png)
+
+1. **Preprocessing.** Entity extraction against a gazetteer loaded from the graph, then intent classification (11 labels).
+2. **Session state.** The entity cache, the cached intent, pending clarification turns and the turn log.
+3. **Retrieval.** {{N_TEMPLATES}} parameterised Cypher templates, chosen by intent, slots and wording. Entities are passed only as `$parameters`, and every template ends with `LIMIT` or an aggregation.
+4. **Language model.** A persona / context / task prompt. Two user-selected models answer side by side. If a call fails, the UI shows "API connection error" and a direct reading of the retrieved rows.
+5. **Interface.** A Streamlit chat view with a retrieval trace (intent, entities, subgraph drawing, node and edge tables, relationship statements, Cypher, parameters, raw rows) and the entity-cache panel. A prediction view holds the validated feature form, the probability and class, the actual finish, a SHAP/LIME plot and the LLM explanation.
+6. **Prediction path.** The `podium_prediction` intent opens the prediction view with the extracted driver, race and grid position pre-filled. Pre-race facts for the explanation are queried from the **same graph** (races dated strictly before the scored race).
+
+Every turn is logged (`logs/turns.jsonl`): user message, intent, entities, template, Cypher, parameters, results, prompt, answers, model, latency and token counts. `logs/sample_turns.jsonl` is a recorded demo.
+
+# 3. Question types and Cypher templates
+
+There are 9 graph question types plus `podium_prediction` and `out_of_scope` (11 intents). Each graph type is a family of questions with several templates. The table was produced by running one example per intent through the system (`eval/make_tables.py`).
+
+{{QUESTION_TYPES}}
+
+Requirements check:
+
+* every row of the brief's table is covered. Race and circuit facts are split into `race_facts` and `circuit_facts`; `driver_profile` is the extra type;
+* at least three types cross two or more hops, e.g. `driver_stats` (Driver ← Result → Race → Season, plus Race → Circuit) and `team_pit_leaderboard` (PitStop → Driver ← Result → Constructor, and Race → Season);
+* at least two take more than one entity: `head_to_head` (2 drivers + optional team and seasons), `driver_stats` (driver + circuit / team / seasons), `team_changes` (2 seasons) and `grid_gains` (circuit or GP + year);
+* 7 of the 11 intents are new relative to the five Milestone 2 queries;
+* an empty result gives "The knowledge graph has no data for that question" without calling the LLM.
+
+# 4. Input preprocessing
+
+**Entities.** The extractor recognises:
+
+* drivers: full name, surname, nickname, 3-letter code, and spelling variants (difflib, cutoff 0.86);
+* constructors: name or compact alias (`redbull`, `mercedes amg`, `merc`);
+* circuits: name or city;
+* races: Grand Prix name or country/adjective + year, or circuit + year;
+* time: seasons and ranges (`before 2020`, `2014-2021`, `the 2010s`, `since 2015`).
+
+A surname shared by several drivers is resolved only by evidence. Either the question's seasons narrow it to one driver, or the other driver named in a comparison does, or the namesake has negligible entries (Duncan Hamilton, 5 entries vs. Lewis's 356). Otherwise the assistant asks. For example, "Schumacher" with no season → *Mick (2021–2022), Michael (1991–2012) or Ralf (1997–2007)?*
+
+**Session cache.** A follow-up keeps the cached intent and replaces only the slot it names:
+
+* "And in 2020?" replaces the season;
+* "What about Norris?" replaces the driver;
+* "How many points did *he* score in 2019?" reuses the cached driver;
+* an out-of-scope question leaves the cache untouched.
+
+The sidebar shows the cache, and every answer shows the entities it used.
+
+**Intent classification.** Two classifiers share one label set:
+
+* **Rule-based.** Weighted regular-expression patterns per intent, including paraphrases ("how dependable", "climbed the most places", "upper hand"), plus entity cues: two drivers → head-to-head, a race → race facts, a team alone → constructor performance.
+* **Embedding similarity.** `BAAI/bge-small-en-v1.5` embeds the example phrasings once (97 examples). The message is masked first ("how many wins did DRIVER have at CIRCUIT before YEAR"). The intent score is the mean of its two closest examples. It requires a minimum score of 0.62 and a margin of 0.02 over the second intent; otherwise it asks the user to rephrase. *Out of scope is never chosen by similarity alone:* it needs evidence such as a topic outside the graph (tyres, weather, sprint…) or no F1 content at all.
+
+**Labelled set.** 66 questions (6 per intent, including out of scope), phrased differently from the examples:
+
+{{INTENT_TABLE}}
+
+![Confusion matrices (rows = true intent; the last column "rephrase" = the classifier asked the user to rephrase).](figures/intent_cm_hybrid.png)
+
+{{INTENT_CM_NOTE}}
+
+**Which one is deployed and why.** The rule-based classifier almost always answers, but it is wrong about one time in seven. The embedding classifier is never wrong when it answers ({{EMB_PREC}}), but it abstains on {{EMB_ABST}} of the questions. The two fail on *different* questions. We therefore deploy the **hybrid**: the embedding decision, plus the rule result *only when the embedding abstains and the rules match with confidence (score ≥ 2)*. It reaches {{HYB_ACC}} accuracy with no wrong answers. The ablation rows justify two design choices: masking the entities (without it the embedding drops to {{NOMASK_ACC}}) and the choice of model (MiniLM-L6 scores {{MINILM_ACC}}).
+
+# 5. LLM layer
+
+**Prompt.**
+
+* *Persona:* "PitWall, the data engineer on a Formula 1 team's strategy desk… known for never stating a number or a name that the data does not show".
+* *Context:* the question, intent (with description), extracted entities, template (with description), the template's **data scope** and the retrieved rows as JSON lines.
+* *Task:* answer only from the rows; quote numbers exactly; no new counts or names; say when the context is insufficient; finish with a "Scope:" sentence.
+
+The few-shot variant adds three worked examples (a statistic, a head-to-head, and a question the rows cannot answer). The Groq key is read from `.env` or the environment and is never committed.
+
+**Models compared.** Four models from three families and three sizes, all on Groq's free tier: `openai/gpt-oss-20b` and `openai/gpt-oss-120b` (OpenAI, mixture-of-experts), `qwen/qwen3.8-27b` (Alibaba Qwen) and `allam-2-7b` (SDAIA ALLaM, 7B). Every model receives the **same prompts and the same retrieved rows**: the contexts are produced once by the pipeline (`eval_qa.py`) and replayed to every model.
+
+**Metrics.**
+
+* *Correctness:* share of the gold facts (values of the answer columns in the gold template's rows, computed at evaluation time) found in the answer.
+* *Faithfulness:* share of answers with no number, date, driver or team name absent from the context.
+* *Out-of-scope refusal:* the pipeline refuses the out-of-scope test questions before any LLM call.
+* *Insufficient-context refusal:* four questions are sent with rows that do not contain the answer; the model must say so.
+* *Explanation fidelity* (Section 6), mean latency and mean input/output tokens.
+
+## 5.1 First run (prompt v1): zero-shot vs. few-shot
+
+{{LLM_V1}}
+
+{{LLM_V1_NOTES}}
+
+## 5.2 Before and after: the improvement
+
+**Weakest metrics on the first run.** *Faithfulness* of the 7B model ({{ALLAM_FAITH_V1}} few-shot) and its *insufficient-context refusal* ({{ALLAM_REFUSAL_V1}}). Also, few-shot prompting *lowered* correctness for both gpt-oss models. The trace showed why. On the follow-up "And in 2020?" the larger models copied the last few-shot example ("…the fastest lap of the 2020 French Grand Prix") instead of reading the rows: the question was elliptical, and the last example they saw was a refusal about a fastest lap. A second issue: a two-driver comparison was treated as a follow-up and inherited a cached circuit, which appeared in the prompt.
+
+**Changes (prompt v2, the deployed prompt):**
+
+1. Follow-ups get a deterministic **standalone rewrite**. The previous question is masked, its time phrase removed and the current entities attached: *"how many wins did DRIVER have at CIRCUIT? (for: driver = Lewis Hamilton; circuit = Silverstone Circuit; season = 2020)"*.
+2. The "insufficient context" example moves to the first few-shot position.
+3. Three extra task rules: mention only the columns that answer the question, never convert units or percentages, and read short follow-ups through the extracted entities.
+4. The prompt lists only the entities the selected template uses, and a message naming two drivers is never a follow-up.
+
+{{LLM_V2}}
+
+{{BEFORE_AFTER}}
+
+## 5.3 What the chat compares
+
+The chat view lets the user pick any two of the four models. Both answers appear side by side, each labelled with its model id, for the same question and the same rows. The written evaluation above covers all four. Without an API key, or when a call fails, both columns say "API connection error" and show the facts read directly from the rows.
+
+## 5.4 Qualitative sheet
+
+`eval/qualitative_sheet.py` prints the 40 items (4 questions × 9 graph intents + 4 out-of-scope questions) with the answer of every compared model. It writes `eval/results/qualitative_sheet.csv`, with a 1–5 fluency rubric for two raters (5 = natural and concise … 1 = unusable) and a causal-language flag. The scores are filled in by hand by two team members; `qualitative_sheet.py --summary` then reports mean fluency per model, exact / within-one agreement and weighted kappa.
+
+{{QUALITATIVE}}
+
+# 6. Podium prediction explainer
+
+**Input.**
+
+* *From the chat:* "Predict Norris at the 2024 Miami Grand Prix starting from P3" is routed to `podium_prediction`. The prediction view opens with the driver, race and grid slot filled in.
+* *Manually:* the user enters every feature in a designed form.
+
+Pre-filled values have three sources:
+
+* **you** – from the message or edited;
+* **data** – the real pre-race row of the Milestone 1 modeling table or, for a pair not in it, form recomputed from races strictly before the race and standings after the previous round;
+* **default** – the training median, shown in grey.
+
+Each of the 17 editable features has a type, unit, help text and a valid range justified from the 1994–2024 data. Examples: grid 1–27 (26 starters + a pit-lane slot); gap to pole 0–46 % (observed maximum 45.6 %, 99 % below 12.4 %); career starts 0–401 (Alonso's maximum); wins before the race 0–18. Cross-field checks apply: grid ≤ starters, pole ⇒ 0 % gap, 0 starts ⇔ debut, round 1 ⇒ no points. Checkboxes mark the cases where Milestone 1 *deliberately* used missing values (debut, team's first race, round 1). Missing or out-of-range input is refused with a message per field, and no probability is returned. The derived features (`front_row`, `grid_vs_quali`) are computed as in Milestone 1. Standings and rolling form are not in the graph schema, so they come from the Milestone 1 CSV tables with the Milestone 1 leakage rules; the graph is not extended.
+
+**Prediction.** The saved pipeline (median imputer + missing indicators + scaler + logistic regression, C = 1) returns the probability, and the class at the validation-chosen threshold {{THRESHOLD}}. The view also shows the actual finish when the race is in the graph. SHAP is computed *live* with the Milestone 1 setup: permutation explainer on the full pipeline, 100 background rows from 2003–2019, seed 42. LIME uses the Milestone 1 settings too: imputed 2003–2019 rows, 5,000 samples, 10 features.
+
+**Explanation.** The prompt receives:
+
+* the feature values;
+* the 3 strongest positive and negative local SHAP contributions, in percentage points;
+* the Milestone 1 global SHAP ranking;
+* three pre-race graph facts from Cypher templates restricted to `r.date < date($before_date)`: the driver's record at the circuit, his results earlier in the season, and the team's recent classified-finish rate.
+
+It must say what pushed the estimate up and down and by roughly how much, stay readable for a fan, never present a contribution as a cause, and invent nothing. The actual result is never given to the explainer.
+
+{{EXPLAIN_CASES}}
+
+{{EXPLAIN_TABLE}}
+
+![Explanation fidelity and causal-language flags per model (v1 = first prompt, v2 = plain-language prompt).](figures/explanation_fidelity.png)
+
+{{EXPLAIN_NOTES}}
+
+# 7. Test sets and error analysis
+
+* **Question answering:** {{QA_N}} conversations (`eval/qa_testset.json`). They include 4 per graph intent, 7 follow-ups, an ambiguous name, 4 out-of-scope questions (one checks that the cache survives) and 4 empty results (a 2025 race, pit stops before 2011, qualifying before 1994, a driver before his debut). The gold facts are the rows returned by the named gold template at evaluation time.
+* **Explanations:** {{EX_N}} driver-and-race cases, including predicted podiums and predicted non-podiums (`eval/explain_cases.json`).
+
+{{QA_STAGES}}
+
+{{ERROR_ANALYSIS}}
+
+# 8. Improvements made
+
+* **Possessives broke entity matching** ("Ferrari's", "Verstappen's"). Fixed in `norm()`; intent accuracy rose from {{INTENT_RUN1}} to {{INTENT_RUN2}} (rules / embedding / hybrid).
+* **Entity masking for the embedding classifier.** Without masking, named entities dominate the similarity and accuracy falls to {{NOMASK_ACC}}.
+* **Hybrid classifier.** Combines the embedding's precision with the coverage of the rules.
+* **Context narrowing for ambiguous surnames** ("Hamilton and Rosberg" → Nico), and circuit names matched before team aliases ("Red Bull Ring").
+* **Follow-up handling.** A standalone rewrite for the LLM; questions without entities reuse the cache; two-driver comparisons are never follow-ups; prompts list only the slots the template uses (Section 5.2).
+* **Explanation prompt v2.** Plain racing language for features and a fixed order: probability, up, down, background (Section 6).
+* **Evaluation fixes.** Several false alarms in the automatic metrics were found by reading the flagged answers and fixed: list numbering read as numbers, "1 334" thousands spacing, dates written as "July 3rd, 1987", Unicode hyphens. Flagged answers were always checked by hand before being counted as hallucinations.
+
+# 9. Remaining limitations
+
+* The graph has no sprint races, lap-by-lap data, tyres or standings. Season points tables are sums of race points, so for 2021+ they differ from the official standings (the scope sentence says so).
+* The rule patterns and the embedding examples are hand-written. Questions far from both are sent back for rephrasing; there is no learned paraphrase model.
+* The cache keeps one value per slot. "Compare him with Perez" works, but multi-entity references such as "both of them" do not.
+* Answer metrics are string-based. They can miss a correct answer that paraphrases a number ("a dozen") and do not judge the wording; the qualitative sheet covers fluency.
+* The 7B model hallucinates under few-shot prompts even after the improvement, and free-tier rate limits make latency vary (we report the median as well).
+* The podium model is the Milestone 1 logistic regression: it cannot see weather, safety cars or crashes, and for sparse inputs its answer reflects what "missing" meant in training. Explanations describe what the model relies on, not why drivers reach the podium.
+
+# Appendix – reproduction
+
+See `README.md`. In short: start Neo4j → `python scripts/build_kg.py` → `streamlit run app/streamlit_app.py`. Evaluation: `eval/eval_intents.py`, `eval_qa.py`, `eval_llm.py --version 1/2`, `eval_explanations.py`, `error_analysis.py`, `qualitative_sheet.py`, then `report/build_report.py`. LLM calls are cached in `eval/results/llm_cache.jsonl`.

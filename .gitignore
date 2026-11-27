@@ -20,3 +20,4 @@ __pycache__/
 logs/turns.jsonl
 # assignment handout
 GUC_*.pdf
+report/report.html

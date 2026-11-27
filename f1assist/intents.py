@@ -125,6 +125,8 @@ F1_WORDS_RE = re.compile(
 
 def is_followup(text: str, ex: Extraction) -> bool:
     t = text.lower().strip()
+    if len(ex.drivers) >= 2:
+        return False             # a comparison of two named drivers is a new, complete question
     if FOLLOWUP_RE.search(t):
         return True
     content = [w for w in re.findall(r"[a-zA-Z]+", ex.masked)

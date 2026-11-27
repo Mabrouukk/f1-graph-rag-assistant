@@ -1,0 +1,8 @@
+case,driver,race,probability,predicted,actual_finish,graph_facts
+ex1,Lando Norris,2024 Miami Grand Prix,0.271,podium,1,3
+ex2,Max Verstappen,2023 Japanese Grand Prix,0.8868,podium,1,3
+ex3,Max Verstappen,2024 São Paulo Grand Prix,0.0522,no podium,1,3
+ex4,Lando Norris,2024 São Paulo Grand Prix,0.7829,podium,6,3
+ex5,Alexander Albon,2023 Canadian Grand Prix,0.0138,no podium,7,3
+ex6,Charles Leclerc,2024 Monaco Grand Prix,0.7283,podium,1,3
+ex7,Lewis Hamilton,2024 British Grand Prix,0.6003,podium,1,3

@@ -48,6 +48,7 @@ class Session:
     intent: str | None = None                          # cached intent
     template: str | None = None                        # cached template (sub-question type)
     pending: dict | None = None                        # clarification waiting for an answer
+    last_question: str | None = None                   # last answered question (context for follow-ups)
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex[:10])
 
     def cache_view(self) -> dict:
@@ -106,6 +107,19 @@ def entities_text(slots: dict) -> str:
     if slots.get("limit"):
         parts.append(f"top = {slots['limit']}")
     return "; ".join(parts)
+
+
+SLOT_PARAM = {"driver_id": "driver_id", "driver2_id": "driver2_id", "constructor_id": "constructor_id", "circuit_id": "circuit_id",
+              "race_id": "race_id", "race_name": "race_name", "season": "year_from", "year_from": "year_from",
+              "year_to": "year_to", "limit": "limit"}
+
+
+def used_slots(slots: dict, tpl) -> dict:
+    """Only the slots the chosen template actually uses (the prompt and trace never show unused cache entries)."""
+    out = {k: v for k, v in slots.items() if k in SLOT_PARAM and f"${SLOT_PARAM[k]}" in tpl.cypher}
+    if "$year_a" in tpl.cypher:          # team_changes compares two seasons
+        out.update({k: slots.get(k) for k in ("season", "year_from", "year_to") if slots.get(k) is not None})
+    return out
 
 
 def _set_time(slots, ex: E.Extraction):
@@ -401,7 +415,7 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
     session.cache = {k: v for k, v in slots.items() if k in SLOT_KEYS}
     trace.update({"template": tpl.name, "template_description": tpl.description, "cypher": tpl.cypher.strip(),
                   "params": {k: v for k, v in params.items() if v is not None}, "rows": rows, "scope": tpl.scope,
-                  "slots": entities_text(slots), "hops": tpl.hops, "graph": None})
+                  "slots": entities_text(used_slots(slots, tpl)), "hops": tpl.hops, "graph": None})
     if not rows:
         turn = Turn("no_data", message, NO_DATA, trace=trace)
         _log(session, turn, t0)
@@ -411,9 +425,11 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
         nodes, rels = kg.run_graph(SUBGRAPH[tpl.graph], {"ids": ids})
         trace["graph"] = {"nodes": nodes, "edges": rels}
 
-    ent_txt = entities_text(slots)
+    ent_txt = trace["slots"]
+    prev = session.last_question if (followup and session.last_question and session.last_question != message) else None
     msgs = build_messages(message, intent, INTENTS[intent], ent_txt, tpl.name, tpl.description, tpl.scope, rows,
-                          few_shot=few_shot, version=prompt_version)
+                          few_shot=few_shot, version=prompt_version, previous_question=prev)
+    session.last_question = message
     trace["prompt"] = msgs
     answers = []
     fb = fallback_text(rows, tpl.description)

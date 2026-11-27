@@ -1,0 +1,358 @@
+case,model,version,ok,recall_top,precision,causal_flag,named,top_local,prob_quoted,latency_s,input_tokens,output_tokens,explanation
+ex1,openai/gpt-oss-20b,1,True,1.0,0.667,False,"con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos","con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos",True,0.9054620265960693,1044,344,"Predicted podium probability: 27.1 %  
+Predicted class: PODIUM (decision threshold 21.7 %, chosen on validation in Milestone 1)  
+
+The model pushes the probability UP mainly with starting grid slot = 5 (+5.6 pp), team average finishing percentile last 5 = 24.4 % (+3.2 pp), and driver podium rate last 5 starts = 40.0 % (+2.3 pp).  
+It pushes the probability DOWN with front‑row start = no (‑0.9 pp), driver points as % of the leader = 52.7 % (‑0.7 pp), and driver DNF rate last 10 starts = 10.0 % (‑0.6 pp).  
+
+The model relies on the fact that Norris started from fifth on the grid, his team has been finishing well recently, and he has a strong podium rate in his last five starts, all of which lift the estimate.  
+Conversely, the model notes that he did not start from the front row, his points share relative to the leader is moderate, and he has a small DNF rate, all of which pull the estimate down.  
+
+Background: Norris has raced twice at Miami before, with no wins or podiums and a best finish of 17th. He has scored 55 points and two podiums in the first five races of the season, and McLaren has classified 18 of its last 20 cars with four podiums."
+ex1,openai/gpt-oss-120b,1,True,0.833,0.5,False,"con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos,quali_gap_pct","con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos",True,1.1303906440734863,1044,343,"Predicted podium probability: **27.1 %**, predicted class: **PODIUM** (decision threshold 21.7 %).  
+The model relies on the **starting grid slot = 5** (+5.6 pp), the **team’s average finishing percentile over the last 5 races = 24.4 %** (+3.2 pp) and the **driver’s podium rate in the last 5 starts = 40 %** (+2.3 pp) as the strongest factors pushing the estimate up.  
+It is pulled down by the **absence of a front‑row start** (‑0.9 pp), the **driver’s points as a share of the leader = 52.7 %** (‑0.7 pp) and the **driver’s DNF rate in the last 10 starts = 10 %** (‑0.6 pp).  
+The model therefore leans on Lando’s decent recent podium form and a solid grid position, while discounting the fact that he is not starting on the front row and his relatively modest points gap to the leader.  
+For background, Norris has started twice at Miami before, with a best finish of 17th, and McLaren has classified 18 of its last 20 entries, including four podiums, which shows the team’s overall reliability."
+ex1,qwen/qwen3.8-27b,1,True,0.667,0.6,False,"drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,front_row,grid_pos","con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos",True,0.8274550437927246,1048,215,"The model predicts a 27.1% probability of a podium finish for Lando Norris, which places him in the PODIUM class since it exceeds the 21.7% decision threshold. This estimate is significantly higher than the 15.6% baseline, primarily driven by his 5th starting grid slot, which added 5.6 percentage points to the score. The model also relies heavily on the team’s recent consistency, with McLaren’s average finishing percentile contributing another 3.2 points, alongside Norris’s own 40% podium rate over his last five starts adding 2.3 points. On the other hand, the lack of a front-row start pulled the probability down by 0.9 points, while his championship points deficit and recent DNF rate each subtracted roughly 0.7 and 0.6 points respectively. As background context, Norris had not previously secured a podium at this specific circuit, though McLaren has a strong recent record with 18 classified finishes in their last 20 entries."
+ex1,allam-2-7b,1,True,0.667,0.75,True,"drv_dnf_rate_last10,drv_podium_rate_last5,front_row,grid_pos","con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos",True,0.5632650852203369,1128,381,"Alright, let's break down the prediction for Lando Norris in the 2024 Miami Grand Prix.
+
+Lando Norris has a 27.1% chance of finishing on the podium, which puts him in the PODIUM class. This means we believe Lando has a good chance of finishing among the top 3 in this race.
+
+Now, let's talk about the factors that influenced this prediction positively and negatively:
+
+Positive factors:
+1. Starting from the 5th position on the grid (Starting grid slot: 5)
+2. McLaren, his team, has a strong classified-finish rate in the last 20 races (Constructor's classified-finish rate in the last 20 races: 4 podiums)
+3. Lando Norris has a decent podium rate in his last 5 races (Driver podium rate, last 5 races: 40.0%)
+
+Negative factors:
+1. Lando Norris didn't start from the front row (Front-row start: no)
+2. Lando Noris's DNF rate in the last 10 races is slightly higher than McLaren's (Driver DNF rate, last 10 races: 10.0% vs Constructor's DNF rate in the last 10 races: 5.0%)
+
+The model relies on these factors to predict Lando Norris's podium chances. Remember, these are just estimates and don't guarantee a podium finish. The model doesn't consider the race outcome directly, but rather analyzes various aspects like grid position, team performance, and driver performance in recent races."
+ex1,openai/gpt-oss-20b,2,True,0.667,0.8,False,"drv_dnf_rate_last10,drv_podium_rate_last5,front_row,grid_pos,quali_gap_pct","con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos",True,0.36012697219848633,1120,163,"Predicted podium probability: 27.1 % – Predicted class: PODIUM.  
+The model relies on a good starting position, a strong recent team performance and a solid recent podium record, adding about +5.6, +3.2 and +2.3 percentage points respectively.  
+It is pulled back by not starting from the front row, a moderate gap to the leader in points and a small recent DNF rate, subtracting roughly –0.9, –0.7 and –0.6 percentage points.  
+Background: Norris has raced twice at Miami before, never finished on the podium, and McLaren has classified 18 of its last 20 cars with 4 podiums."
+ex1,openai/gpt-oss-120b,2,True,0.833,0.5,False,"drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos","con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos",True,0.9234740734100342,1120,264,"The model gives Lando Norris a 27.1 % chance of finishing on the podium and classifies him as PODIUM (the threshold is 21.7 %).  
+What pushes the estimate up the most are his starting fifth on the grid (+5.6 pp), the team’s solid recent finishing positions (+3.2 pp) and his strong recent podium record (+2.3 pp).  
+What pulls the estimate down are the fact that he is not on the front row (‑0.9 pp), his points tally being just over half of the leader’s (‑0.7 pp) and a modest recent DNF rate (‑0.6 pp).  
+For context, Norris has started twice at Miami before without a podium, his best finish there was 17th, he has two podiums in the first five races of the season, and McLaren has classified 18 of its last 20 entries with four podiums."
+ex1,qwen/qwen3.8-27b,2,True,0.5,0.667,False,"con_mech_dnf_rate_last10,drv_champ_pos_before,drv_finish_pct_last5,drv_podium_rate_last5,front_row,grid_pos","con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos",True,0.6342542171478271,1127,150,"The model predicts a 27.1% chance of Lando Norris finishing on the podium, which places him in the PODIUM class. This estimate is pushed up significantly by his starting fifth on the grid, which adds about 5.6 percentage points, along with the team’s strong recent finishing record and his own high podium rate over the last five starts. On the other hand, the probability is pulled down slightly by the fact that he is not starting from the front row, his position in the championship relative to the leader, and his recent reliability record. As background, it is worth noting that Norris has not yet scored a podium at this specific circuit in previous visits, though McLaren has a solid record of finishing races recently."
+ex1,allam-2-7b,2,True,0.333,1.0,False,"drv_champ_pos_before,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos",True,4.590646028518677,1211,327,"In the 2024 Miami Grand Prix, Lando Norris has a 27.1% chance of finishing on the podium.
+
+The model considers several factors to predict Lando Norris's podium probability. Starting from the top, the model finds that Lando Noris starting from the third position on the grid (5th place) has a positive impact on his chances, pushing the probability up by 5.6 percentage points.
+
+Another important factor is Lando Norris's recent podium record, which is quite strong with a 40% podium rate in the last 5 races. This contributes positively to his chances, adding 2.3 percentage points.
+
+The model also takes into account how the team, McLaren, has performed recently. They have a good record, finishing 2nd or better in 4 out of the last 10 races. This contributes positively, adding 1.2 percentage points.
+
+However, Lando Norris's current championship position (10th) has a slight negative impact on his chances, reducing the probability by 0.9 percentage points.
+
+In summary, Lando Norris has a 27.1% chance of finishing on the podium in the 2024 Miami Grand Prix. Starting from the third position, his strong recent podium record, and McLaren's recent strong performance contribute positively to his chances. On the other hand, his lower championship position has a slight negative effect on his podium probability."
+ex2,openai/gpt-oss-20b,1,True,1.0,0.5,False,"con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.5258338451385498,1053,299,"Predicted podium probability: 88.7%  
+Predicted class: PODIUM (decision threshold 21.7%, chosen on validation in Milestone 1)  
+
+The model pushes the probability UP mainly with Starting grid slot = 1 (+31.7 pp), Team average finishing percentile, last 5 = 9.8 % (+8.3 pp), and Team points as % of the leading team = 100.0 % (+7.9 pp).  
+It pulls the probability DOWN with Driver points as % of the leader = 100.0 % (‑2.9 pp), Team podium rate, last 5 races = 70.0 % (‑1.4 pp), and Driver DNF rate, last 10 starts = 0.0 % (‑1.3 pp).  
+
+The model relies on the front‑row start and the team’s recent performance to raise the estimate, while the driver’s current points standing and the team’s podium rate temper it.  
+Background facts: Verstappen has 6 previous starts at Suzuka with 1 win and 4 podiums, and he has 12 wins and 14 podiums before this race in the season. The Red Bull constructor has 20 recent car entries with 13 podiums."
+ex2,openai/gpt-oss-120b,1,True,0.333,0.4,False,"drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,5.131521224975586,1053,283,"Predicted podium probability: **88.7 %**, predicted class: **PODIUM** (decision threshold 21.7 %).  
+The model relies on a front‑row start (grid slot 1) which adds **+31.7 pp**, the team’s strong recent finishing (average percentile 9.8 %) which adds **+8.3 pp**, and the fact that Red Bull holds the full 100 % of the leader’s points, adding **+7.9 pp**.  
+It is pulled down slightly by the driver already holding 100 % of the leader’s points (**‑2.9 pp**), the team’s recent podium rate of 70 % (**‑1.4 pp**), and a perfect DNF‑free record in the last ten starts (**‑1.3 pp**).  
+For background, Verstappen has already logged six starts at Suzuka with one win and four podiums, and he entered the race with 12 wins and 14 podiums from 15 starts this season, while Red Bull has classified all 20 recent entries and earned 13 podiums among them."
+ex2,qwen/qwen3.8-27b,1,True,0.667,0.5,False,"con_points_share_before,drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.6818313598632812,1062,193,"The model predicts an 88.7% probability that Max Verstappen will finish on the podium, which places him firmly in the PODIUM class. The estimate is pushed significantly upward by his starting grid slot of 1, which contributes +31.7 percentage points, along with the team’s recent average finishing percentile of 9.8% (+8.3 pp) and their status as the leading team in points (+7.9 pp). On the other hand, the model relies on his points relative to the leader (100.0%) to push the probability down by 2.9 percentage points, with minor downward adjustments from the team’s recent podium rate (-1.4 pp) and his zero DNF rate (-1.3 pp). As background context, Verstappen has previously secured four podiums at Suzuka, and Red Bull has achieved a classified finish in all of its last 20 car entries."
+ex2,allam-2-7b,1,True,0.167,1.0,True,"drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,4.597827196121216,1142,329,"Alright, let's break down the prediction for a non-technical Formula 1 fan:
+
+1. Max Verstappen has a predicted podium probability of 88.7% and is classified as being in the PODIUM class.
+
+2. The model considers several factors to increase the probability of Max Verstappen finishing on the podium. The top three features pushing the probability up are:
+   - Starting grid slot (1): This means Max starts from the first position, which is a strong advantage for a podium finish.
+   - Constructor's classified-finish rate (13): Max's team, Red Bull, has a high success rate in getting their cars to the podium.
+   - Driver's podium rate (40): Max has a high history of finishing on the podium in his races.
+
+3. The model relies on these factors to predict a high chance of a podium finish for Max Verstappen. It doesn't say that these factors guarantee a podium, but rather that they contribute positively to his chances.
+4. The pre-race facts mentioned are background information, not inputs for the model. They tell us that Max has a strong track record at Suzuka Circuit (Suzuka Circuit facts) and his team has a strong performance (Team facts).
+5. The model doesn't predict the actual outcome of the race, but rather uses these facts to estimate Max's chances of finishing on the podium."
+ex2,openai/gpt-oss-20b,2,True,0.5,0.5,False,"drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,drv_wins_before,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.674302339553833,1129,195,"The model predicts an 88.7 % chance that Max Verstappen will finish on the podium, classifying him as PODIUM (decision threshold 21.7 %).  
+The probability is pushed up mainly by starting from pole (+31.7 pp), the team’s strong recent finishing average (+8.3 pp), and the team’s dominant points share (+7.9 pp).  
+It is pulled down by the fact that Verstappen is already 100 % of the leader in points (‑2.9 pp), the team’s high recent podium rate (‑1.4 pp), and the driver’s zero DNF rate (‑1.3 pp).  
+Background: Verstappen has already won once at Suzuka, has 12 wins this season, and Red Bull has finished every car in the last 20 entries."
+ex2,openai/gpt-oss-120b,2,True,0.167,0.667,False,"drv_finish_pct_last5,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.9605779647827148,1129,229,"Predicted podium probability: **88.7%** – Predicted class: **PODIUM**.  
+What pushed it up: starting on pole (grid slot 1) added about **31.7 pp**, the team’s strong recent finishing positions (average percentile 9.8%) added **8.3 pp**, and the team matching the leader in points added **7.9 pp**.  
+What pushed it down: the fact that Verstappen is already 100 % of the points leader trimmed the estimate by **2.9 pp**, the team’s recent podium rate of 70 % shaved off **1.4 pp**, and a perfect DNF record over the last ten races reduced it by **1.3 pp**.  
+For background, Verstappen has already won once and stood on the podium four times in his six previous starts at Suzuka, and Red Bull has classified all 20 of its recent entries with 13 podiums among them."
+ex2,qwen/qwen3.8-27b,2,True,0.167,0.667,False,"drv_finish_pct_last5,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,1.0574548244476318,1141,162,"The model predicts an 88.7% probability that Max Verstappen will finish on the podium, which places him firmly in the PODIUM class. This high estimate is driven primarily by his pole position start, which added 31.7 percentage points, along with the team’s strong recent finishing record and their status as the championship leaders, contributing another 8.3 and 7.9 points respectively. On the other hand, the model slightly lowered the probability by 2.9 points for his perfect championship points lead and by 1.4 points for the team’s recent podium rate, though these minor deductions were overwhelmed by the grid advantage. As background context, Verstappen has previously won at Suzuka and entered this race with 12 wins already secured in the season."
+ex2,allam-2-7b,2,True,0.167,1.0,False,"drv_champ_pos_before,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",False,12.82349705696106,1225,214,"In the 2023 Japanese Grand Prix, Max Verstappen has a high chance of finishing on the podium. The model predicts a 91.3% probability of Max Verstappen securing a podium finish, with a classification of PODIUM.
+
+The model attributes the strong probability to Max Verstappen's strong starting position (starting third on the grid), his excellent recent podium record (4 out of 5 races), and the strong performance of his team in the last 20 races (13 classified finishes).
+
+However, the model also takes into account some factors that slightly reduce the probability:
+
+1. Max Verstappen's position in the championship (1st place)
+2. His team's recent classified finishes (13 out of 20 races)
+
+These factors contribute to a 91.3% chance of Max Verstappen finishing on the podium in the Japanese Grand Prix."
+ex3,openai/gpt-oss-20b,1,True,0.833,0.667,False,"drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct,quali_pos","con_points_share_before,drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct",True,0.5513131618499756,1045,285,"Predicted podium probability: 5.2 %  
+Predicted class: NO PODIUM (decision threshold 21.7 %, chosen on validation in Milestone 1)  
+
+The model pushes the probability up mainly with a large grid minus qualifying position (+3.6 pp), a high team points share relative to the leader (+2.2 pp), and a strong career podium rate (+2.0 pp).  
+It pulls the probability down largely because Verstappen starts from grid slot 17 (‑16.9 pp), is 5.23 % slower than pole in qualifying (‑2.9 pp), and has 100 % of the leader’s points (‑1.1 pp).  
+
+The model relies on these features to adjust the estimate: the large gap between grid and qualifying position, the team’s strong points percentage, and the driver’s career podium rate lift the odds, while the low grid slot, the qualifying gap to pole, and the points percentage pull them down.  
+
+Background facts: Verstappen has 8 previous starts at São Paulo, 2 wins and 5 podiums there, and 7 wins already this season. Red Bull has 19 classified finishes and 4 podiums in its last 20 car entries."
+ex3,openai/gpt-oss-120b,1,True,0.667,0.6,False,"drv_career_podium_rate,drv_points_share_before,grid_pos,quali_gap_pct,quali_pos","con_points_share_before,drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct",True,1.0819358825683594,1045,278,"Predicted podium probability: **5.2 %**, predicted class: **NO PODIUM** (decision threshold 21.7 %).  
+The model relies on a few positive pushes: the fact that Verstappen started five places higher than his qualifying position adds **+3.6 pp**, the team’s points at 90.5 % of the leader add **+2.2 pp**, and his career podium rate of 53.7 % adds **+2.0 pp**.  
+The strongest negative pushes are his low grid slot of 17, which subtracts **‑16.9 pp**, his qualifying gap of 5.23 % slower than pole which subtracts **‑2.9 pp**, and his 100 % share of the leader’s points which subtracts **‑1.1 pp**.  
+For background, Verstappen has eight prior starts at São Paulo with two wins and five podiums, and he entered the race with 330 points, seven wins and twelve podiums this season, while Red Bull has classified finishes in 19 of its last 20 entries."
+ex3,qwen/qwen3.8-27b,1,True,0.667,0.667,False,"drv_career_podium_rate,drv_champ_pos_before,grid_pos,grid_vs_quali,quali_gap_pct,quali_pos","con_points_share_before,drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct",True,1.1552228927612305,1053,194,"The model predicts a 5.2% probability of a podium finish for Max Verstappen, placing him in the NO PODIUM class. The estimate was pushed down significantly by his starting grid slot of 17, which subtracted 16.9 percentage points, along with his 5.23% gap to pole in qualifying that reduced the score by 2.9 points. On the other hand, the model relied on his grid position being five slots better than his qualifying result to add 3.6 points, while his team’s strong championship standing contributed an additional 2.2 points. Although Verstappen has a 53.7% career podium rate that added 2.0 points to the estimate, the heavy penalty from his deep grid start dominated the calculation. As background, he has previously secured five podiums at this circuit, but the model’s prediction is driven strictly by the pre-race statistical features provided."
+ex3,allam-2-7b,1,True,0.333,0.667,True,"drv_podium_rate_last5,grid_pos,quali_gap_pct","con_points_share_before,drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct",True,13.100148916244507,1137,500,"Alright, let's break down the prediction for a non-technical Formula 1 fan:
+
+1. Max Verstappen has a predicted podium probability of 5.2%, and is classified as not making the podium (class: NO PODIUM).
+
+2. The model considers several factors to predict Max's chances. The top three features pushing the probability UP are:
+    - Starting grid slot (17): This means Max starts from a less-than-ideal position, which is not very favorable for a podium finish.
+    - Gap to pole in qualifying (5.23% slower than pole): Max is significantly slower than the pole-sitter during qualifying, which is another unfavorable factor for a podium.
+    - Driver's podium rate in the last 5 races (4/19): Max has a lower podium rate compared to his recent performances, which is not a strong indicator for a podium finish.
+
+3. The model relies on the following features to make its prediction:
+    - Starting grid slot (17): This feature shows Max starts from a less-than-ideal position, which is not very promising for a podium finish.
+    - Gap to pole in qualifying (5.23% slower than pole): Max is significantly slower than the pole-sitter during qualifying, which is another unfavorable factor for a podium.
+    - Driver's podium rate in the last 5 races (4/19): Max has a lower podium rate compared to his recent performances, which is not a strong indicator for a podium finish.
+
+4. The pre-race facts mentioned are background information, not influencing the prediction directly:
+    - Driver's record at the circuit: Max has 8 starts at the São Paulo circuit, with 2 wins, 3 podiums, and 3 non-podium finishes.
+    - Team's performance at the circuit: Red Bull Racing has 4 wins, 3 podiums, and 4 non-podium finishes at the São Paulo circuit.
+
+5. The model doesn't predict Max will finish on the podium due to the following factors"
+ex3,openai/gpt-oss-20b,2,True,0.667,0.75,False,"drv_career_podium_rate,drv_points_share_before,grid_pos,quali_gap_pct","con_points_share_before,drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct",True,0.6318058967590332,1121,182,"Predicted podium probability: 5.2 % – Predicted class: NO PODIUM (decision threshold 21.7 %).  
+The model relies on a strong start‑grid advantage, the team’s high points share, and Max’s career podium rate, adding roughly +3.6, +2.2, and +2.0 percentage points respectively.  
+It is pulled down by a late grid position, a sizable gap to pole in qualifying, and Max’s current points standing, subtracting about –16.9, –2.9, and –1.1 percentage points.  
+Background: Max has already won twice at São Paulo, has 12 podiums this season, and Red Bull has finished 19 of its last 20 cars in the top three."
+ex3,openai/gpt-oss-120b,2,True,0.667,0.75,False,"drv_career_podium_rate,drv_points_share_before,grid_pos,quali_gap_pct","con_points_share_before,drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct",True,62.76090908050537,1121,245,"Predicted podium probability: 5.2 % – Predicted class: NO PODIUM.  
+What pushed the estimate up: gaining five places from qualifying to the grid added about +3.6 pp, the team’s strong points haul of 90.5 % of the leader added +2.2 pp, and Verstappen’s career podium rate of 53.7 % added roughly +2.0 pp.  
+What pushed it down: starting from 17th on the grid knocked the chance down by ‑16.9 pp, being 5.23 % slower than pole in qualifying subtracted ‑2.9 pp, and his perfect 100 % share of the leader’s points trimmed another ‑1.1 pp.  
+For context, Verstappen has started eight times at São Paulo with two wins and five podiums, and he entered the race with 7 wins and 12 podiums this season, while Red Bull has finished 19 of its last 20 entries."
+ex3,qwen/qwen3.8-27b,2,True,0.667,0.8,False,"drv_career_podium_rate,drv_champ_pos_before,grid_pos,grid_vs_quali,quali_gap_pct","con_points_share_before,drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct",True,0.5833861827850342,1132,155,"The model predicts a 5.2% chance of a podium finish, placing Max Verstappen in the NO PODIUM class. The estimate was pushed up by his five-slot grid penalty relative to qualifying (+3.6 pp), his team’s strong championship standing (+2.2 pp), and his high career podium rate (+2.0 pp). Conversely, the probability was significantly dragged down by his 17th starting position (-16.9 pp), his 5.23% gap to pole in qualifying (-2.9 pp), and his status as the championship leader (-1.1 pp). As background, he has previously won twice at this circuit and entered the race with 330 points and seven wins already secured this season."
+ex3,allam-2-7b,2,True,0.167,0.333,False,"drv_champ_pos_before,drv_podium_rate_last5,grid_pos","con_points_share_before,drv_career_podium_rate,drv_points_share_before,grid_pos,grid_vs_quali,quali_gap_pct",True,13.213985919952393,1220,483,"In the 2024 São Paulo Grand Prix, Max Verstappen has a predicted podium probability of 5.2%, and is classified as a NO PODIUM candidate.
+
+The model considers several factors to make this prediction. Starting with the top 3 strongest contributors:
+
+1. Starting third on the grid: The model assumes that starting closer to the front can increase the probability of a podium finish. In this case, starting 3rd on the grid pushes the probability up by 3.6 percentage points.
+2. His recent podium record: Max has a strong history of finishing on the podium, with a 40% podium rate in his last 5 races. This feature adds 2.4 percentage points to the probability.
+3. Starting position in the championship: Max is currently in 3rd place in the driver championship standings, which indicates his strong performance this season. This feature adds 1.2 percentage points to the probability.
+
+Now, let's discuss the factors that slightly lower the probability:
+
+1. Starting position in the race: Max starts from position 17, which is a bit further back than we'd like for a podium finish. This feature reduces the probability by 3.6 percentage points.
+2. Team's recent performance: While Max's team, Red Bull, has a 20% podium rate in the last 5 races, the team's performance doesn't seem to be as strong as Max's recent form. This feature reduces the probability by 1.2 percentage points.
+
+In summary, Max Verstappen has a 5.2% chance of finishing on the podium in the São Paulo Grand Prix. Starting 3rd on the grid, Max's strong recent podium record, and his 3rd place in the driver championship standings positively impact the probability. However, starting from position 17 and the team's weaker recent performance negatively affect the probability. 
+
+Before we dive into the race, let's mention some background facts: Max has a 40% podium rate in his last 5 races, and Red Bull has a 20% podium rate in the last 5 races."
+ex4,openai/gpt-oss-20b,1,True,1.0,0.5,False,"con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,front_row,grid_pos,quali_gap_pct","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.7730422019958496,1055,302,"Predicted podium probability: 78.3 %  
+Predicted class: PODIUM (decision threshold 21.7 %, chosen on validation in Milestone 1)  
+
+The model pushed the probability UP mainly with Starting grid slot = 1 (+29.4 pp), Team points as % of the leading team = 100.0 % (+8.3 pp), and Team average finishing percentile, last 5 = 12.1 % (+7.8 pp).  
+It pushed the probability DOWN with Driver points as % of the leader = 87.0 % (‑2.4 pp), Driver DNF rate, last 10 starts = 0.0 % (‑1.5 pp), and Team podium rate, last 5 races = 60.0 % (‑1.3 pp).  
+
+The model relies on the front‑row start and the team’s strong recent performance to raise the estimate, while the driver’s current points gap and the team’s podium frequency pull it slightly lower.  
+Background facts: Norris has 4 starts at São Paulo with 1 podium and best finish 2nd; he has 3 wins and 12 podiums this season before the race, and McLaren has 12 podiums in its last 20 car entries."
+ex4,openai/gpt-oss-120b,1,True,0.5,0.5,False,"drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,1.0008680820465088,1055,266,"Predicted podium probability: **78.3 %**, predicted class: **PODIUM** (decision threshold 21.7 %).  
+The model relies on a front‑row start (grid slot 1) which adds **+29.4 pp**, the team’s perfect points share (100 % of the leader) which adds **+8.3 pp**, and the strong recent team finishing percentile (12.1 %) which adds **+7.8 pp** to push the estimate up.  
+It is pulled down by the driver’s points share (87 % of the leader) at **‑2.4 pp**, a zero DNF rate in the last ten starts at **‑1.5 pp**, and the team’s recent podium rate (60 %) at **‑1.3 pp**.  
+For background, Norris has started four times at São Paulo with a best finish of second, and McLaren has classified all 20 recent entries with 12 podiums, showing the team’s consistency even though those facts were not model inputs."
+ex4,qwen/qwen3.8-27b,1,True,0.5,0.25,False,"drv_dnf_rate_last10,drv_finish_pct_last5,drv_points_share_before,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.8119847774505615,1063,185,"The model predicts a 78.3% probability that Lando Norris will finish on the podium, classifying him as a PODIUM contender. This estimate is heavily pushed up by his starting grid slot of 1, which adds 29.4 percentage points, along with the team’s points relative to the leader at 100.0% and their recent finishing percentile, contributing another 8.3 and 7.8 points respectively. On the other hand, the model relies on his points relative to the championship leader at 87.0% and his zero DNF rate in the last 10 starts, which slightly lower the probability by 2.4 and 1.5 percentage points. As background, Norris had previously secured one podium at this circuit in four prior starts, and McLaren had achieved 12 podiums in their last 20 car entries."
+ex4,allam-2-7b,1,True,0.167,1.0,True,"drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,13.87770390510559,1146,323,"In the 2024 São Paulo Grand Prix, Lando Norris has a 78.3% chance of finishing on the podium, which puts him in the PODIUM class.
+
+The model attributes this high probability to several factors:
+
+1. Starting from the first position on the grid (Starting grid slot: 1) and having a strong performance in his last race (Constructor's classified-finish rate in its last 20 car entries: 12 podiums)
+
+The model considers these factors as positive influences on Lando Norris's chances:
+
+1. Starting from the first position (Starting grid slot: 1)
+2. Strong performance in the last race (Constructor's classified-finish rate in its last 20 car entries: 12 podiums)
+
+The model relies on these facts as background information:
+
+1. Lando Norris has a 60% podium rate at the São Paulo circuit (Driver's podium rate, last 5 races: 60.0%)
+2. McLaren has a 50% podium rate in the last 5 races (Constructor's podium rate, last 5 races: 50.0%)
+
+Please note that these facts were not used as direct causes for Lando Noris's podium prediction, but rather provide context about his track performance and team's recent success."
+ex4,openai/gpt-oss-20b,2,True,0.333,0.4,False,"drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,front_row","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.44613003730773926,1131,193,"Predicted podium probability: 78.3 % – Predicted class: PODIUM.  
+The model relies on a front‑row start (+29.4 pp), the team’s 100 % points share of the leader (+8.3 pp), and the team’s strong recent finishing average (+7.8 pp) to push the estimate up.  
+It pulls the estimate down with the driver’s 87 % points share of the leader (‑2.4 pp), a zero DNF rate in the last ten starts (‑1.5 pp), and the team’s 60 % podium rate in the last five races (‑1.3 pp).  
+Background: Norris has raced the circuit four times before, with one podium and a best finish of second, and he has already won three races this season."
+ex4,openai/gpt-oss-120b,2,True,0.167,0.667,False,"drv_finish_pct_last5,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.9023208618164062,1131,207,"Predicted podium probability: **78.3 %** – Predicted class: **PODIUM**.  
+What pushed it up: starting from pole position added about **+29.4 pp**, the team matching the leader’s points gave **+8.3 pp**, and the team’s strong recent finishing record added **+7.8 pp**.  
+What pushed it down: being 13 % behind the championship leader trimmed **‑2.4 pp**, a perfect recent DNF record surprisingly subtracted **‑1.5 pp**, and the team’s recent podium rate shaved off **‑1.3 pp**.  
+For background, Norris has already scored 12 podiums this season (including three wins), his best finish at São Paulo is second place, and McLaren has classified all 20 of its recent entries with 12 podiums."
+ex4,qwen/qwen3.8-27b,2,True,0.333,0.5,False,"con_mech_dnf_rate_last10,con_points_share_before,drv_finish_pct_last5,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,0.9460840225219727,1142,164,"The model predicts a 78.3% chance that Lando Norris finishes on the podium, which places him in the PODIUM class. This high estimate is driven primarily by his pole position start, which added 29.4 percentage points, along with McLaren’s status as the leading team and their strong recent finishing consistency, which contributed another 16.1 points combined. On the other hand, the model slightly lowered the probability by 2.4 points for his championship points deficit relative to the leader and by 1.5 points for his perfect reliability record, which the model interprets as a baseline expectation rather than a bonus. As background, Norris had previously secured one podium at this circuit and entered the race with 300 points and three wins to his name this season."
+ex4,allam-2-7b,2,True,0.167,1.0,False,"drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_podium_rate_last5,con_points_share_before,drv_dnf_rate_last10,drv_points_share_before,grid_pos",True,4.57331395149231,1229,205,"In the 2024 São Paulo Grand Prix, Lando Norris has a 78.3% chance of finishing on the podium.
+
+The model relies on Lando Norris starting from the third position on the grid, having a strong recent podium record, and McLaren's impressive performance in their last 20 races.
+
+The model considers Lando Norris's strong starting position, his excellent podium record, and McLaren's recent success as the key factors pushing up the probability.
+
+Before the race, Lando Norris has been consistently finishing on the podium in his last races, with a 60% chance of finishing on the podium. McLaren has been performing well in their last 20 races, with a 60% chance of finishing on the podium.
+
+Lando Norris starts from the third position on the grid, which is a crucial advantage for a podium finish."
+ex5,openai/gpt-oss-20b,1,True,0.833,0.4,False,"drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct","con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct",True,0.7423579692840576,1048,273,"Predicted podium probability: 1.4 %  
+Predicted class: NO PODIUM (decision threshold 21.7 %)  
+
+The model pushed the probability UP mainly with the driver’s points as a percentage of the leader (+0.6 pp), the fact that he was 0.00 % slower than pole in qualifying (+0.3 pp), and his average finishing percentile over the last five races (+0.3 pp).  
+It pushed the probability DOWN mainly with the starting grid slot of 9 (‑3.5 pp), the team’s average finishing percentile over the last five races (‑3.2 pp), and the driver’s championship position before the race (‑2.0 pp).  
+
+The model relies on these features to adjust the estimate, with the strongest positive contributions coming from the driver’s relative points and qualifying performance, and the strongest negative contributions coming from the grid position, team performance, and championship standing.  
+
+Background facts: Albon had started the circuit twice before with no wins or podiums and his best finish was 13th; he had scored only one point in the first seven races of the season, and Williams had 16 classified finishes out of 20 recent car entries."
+ex5,openai/gpt-oss-120b,1,True,1.0,0.5,False,"con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct","con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct",True,1.1152517795562744,1048,306,"Predicted podium probability: **1.4%** – Predicted class: **NO PODIUM** (decision threshold 21.7%).  
+The model relies on a few positive nudges: *Driver points as % of the leader* (0.6 % of the leader) adds **+0.6 pp**, the *Gap to pole in qualifying* (0.00 % slower) adds **+0.3 pp**, and the *Driver average finishing percentile, last 5* (73.7 %) adds **+0.3 pp**.  
+It is pulled down mainly by *Starting grid slot* (9) which subtracts **‑3.5 pp**, the *Team average finishing percentile, last 5* (81.6 %) which subtracts **‑3.2 pp**, and the *Driver championship position before the race* (18) which subtracts **‑2.0 pp**.  
+For background, Albon has never reached the podium at the Gilles Villeneuve circuit in his two prior starts (best finish 13th) and entered the race with just 1 point and no podiums in the season so far, while Williams has classified 16 of its last 20 entries but no podiums."
+ex5,qwen/qwen3.8-27b,1,True,0.667,0.5,False,"drv_champ_pos_before,drv_finish_pct_last5,grid_pos,quali_gap_pct","con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct",True,1.7150242328643799,1045,182,"The model predicts a 1.4% probability of a podium finish for Alexander Albon, placing him in the NO PODIUM class. The estimate was pushed up slightly by his qualifying performance, where being 0.00% slower than pole added 0.3 percentage points, along with his recent finishing consistency adding another 0.3 points. However, these gains were heavily offset by his starting grid slot of 9, which reduced the probability by 3.5 percentage points, and the team’s recent average finishing percentile, which lowered it by 3.2 points. The model also relied on his 18th place championship position to push the estimate down by 2.0 percentage points. As background, Albon had not scored a podium at this circuit in his two previous starts, and Williams had not achieved a podium in their last 20 car entries."
+ex5,allam-2-7b,1,True,0.333,0.5,False,"drv_finish_pct_last5,grid_pos","con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct",True,13.00390076637268,1129,316,"Alright, let's break down the prediction for Alexander Albon in the 2023 Canadian Grand Prix.
+
+The model predicts a very low podium probability for Alexander Albon, placing him in the ""NO PODIUM"" class, which means we don't expect him to finish on the podium. The probability is around 1.4%.
+
+Now, let's look at the features that influenced the prediction:
+
+1. Starting grid slot (9th place) pushed the probability down by -3.5 percentage points.
+2. Driver's record at the circuit (Circuit Gilles Villeneuve) didn't have a significant impact on the prediction.
+3. Constructor's classified-finish rate (Williams) didn't have a significant impact on the prediction.
+
+The model relies on the following facts as background information:
+1. Alexander Albon has a 2-race history at the circuit, with 1 finish in the top 10 and a 73.7% average finish position.
+2. His team, Williams, has a 16% classified-finish rate in the last 20 races.
+
+Remember, these facts didn't directly influence the prediction, but they provide context about Albon and his team. The race outcome isn't guaranteed by these facts, but they give us insights into Albon's performance and his team's recent performance."
+ex5,openai/gpt-oss-20b,2,True,0.833,0.4,False,"drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct","con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct",True,0.7359411716461182,1124,209,"Predicted podium probability: 1.4 % – Predicted class: NO PODIUM.  
+The model relies on a few factors that nudged the estimate up: his points as a percentage of the leader (+0.6 pp), the fact that he was only 0.00 % slower than pole in qualifying (+0.3 pp), and his average finishing percentile over the last five races (+0.3 pp).  
+It also relies on several factors that pulled the estimate down: starting from grid slot nine (–3.5 pp), the team’s average finishing percentile over the last five races (–3.2 pp), and his position in the championship before the race (–2.0 pp).  
+Background: Albon had two starts at this circuit before, never finished on the podium, and his team, Williams, had 16 classified finishes in their last 20 entries."
+ex5,openai/gpt-oss-120b,2,True,0.667,0.5,False,"drv_champ_pos_before,drv_finish_pct_last5,grid_pos,quali_gap_pct","con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct",True,1.0470757484436035,1124,234,"Predicted podium probability: **1.4 %**, predicted class: **NO PODIUM** (decision threshold 21.7 %).  
+The model nudged the chance up a little with his tiny share of points in the championship (+0.6 pp), the fact that he was only a hair slower than pole in qualifying (+0.3 pp) and his decent average finishing percentile over the last five races (+0.3 pp).  
+It pulled the estimate down more strongly with starting ninth on the grid (‑3.5 pp), the team’s relatively high average finishing percentile in the last five races (‑3.2 pp) and his low championship position at 18th (‑2.0 pp).  
+For background, Albon has never been on the podium at the Gilles Villeneuve circuit in his two previous starts (best finish 13th), has scored only one point in the seven races so far this season, and Williams has classified 16 of its last 20 entries without a podium."
+ex5,qwen/qwen3.8-27b,2,True,0.667,0.5,False,"drv_champ_pos_before,drv_finish_pct_last5,grid_pos,quali_gap_pct","con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct",True,0.5700569152832031,1124,158,"The model predicts a 1.4% chance of a podium finish, placing Alexander Albon in the NO PODIUM class. The estimate was pushed up slightly by his very small gap to pole in qualifying and his recent average finishing position, which added roughly 0.3 percentage points each. However, these gains were overwhelmed by significant downward adjustments from his ninth-place starting grid slot and the team's poor recent finishing record, which subtracted 3.5 and 3.2 percentage points respectively. His low standing in the championship also contributed to a lower probability, removing another 2.0 percentage points. As background, Albon had not scored a podium at this circuit in his two previous visits, and Williams had not achieved a podium in their last twenty car entries."
+ex5,allam-2-7b,2,True,0.5,1.0,False,"con_finish_pct_last5,drv_champ_pos_before,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,drv_champ_pos_before,drv_finish_pct_last5,drv_points_share_before,grid_pos,quali_gap_pct",True,4.714904069900513,1212,432,"In the 2023 Canadian Grand Prix, Alexander Albon has a predicted podium probability of 1.4%, which means there's a 1.4% chance that he finishes on the podium.
+
+The model considers several factors to make this prediction. Starting with the top 5 strongest features:
+
+1. Starting grid position: Alexander Albon is starting from position 9, which is a bit better than the average starting position (10.5) but not as good as his best starting position (3).
+2. Driver's recent podium record: Alexander Albon has a 0% podium record in the last 5 races, which is not very promising.
+3. Team's finishing position in recent races: Williams has a 20% podium record in the last 5 races, which is not very strong.
+
+Now, let's look at the factors that pushed the probability down:
+
+1. Starting grid position: Alexander Albon's starting position is not as strong as his best starting position, which is 3rd.
+2. Driver's place in the championship: Alexander Albon is currently ranked 18th in the championship, which is not a strong position.
+3. Team's finishing position in recent races: Williams has a 20% podium record in the last 5 races, which is not very strong.
+
+In summary, Alexander Albon has a low probability of finishing on the podium in the 2023 Canadian Grand Prix, with a 1.4% chance. The model considers his starting position, his recent podium record, and the performance of his team in the last 5 races. The model also takes into account his driver ranking in the championship and his team's ranking in the championship. 
+
+Before we dive into the details, let me remind you that these facts are background information and not directly influencing the model's prediction. The model doesn't rely on these facts to make its decision."
+ex6,openai/gpt-oss-20b,1,True,1.0,0.429,False,"con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos,quali_gap_pct","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos",True,0.7026219367980957,1055,296,"Predicted podium probability: 72.8 %  
+Predicted class: PODIUM (decision threshold 21.7 %, chosen on validation in Milestone 1)  
+
+The model pushes the probability UP mainly with starting grid slot = 1 (+28.2 pp), team average finishing percentile last 5 = 13.2 % (+7.7 pp), and driver podium rate last 5 starts = 60.0 % (+6.0 pp).  
+It pulls the probability DOWN with driver points as % of the leader = 70.2 % (‑1.8 pp), driver DNF rate last 10 starts = 0.0 % (‑1.6 pp), and team mechanical‑DNF rate last 10 races = 0.0 % (‑1.1 pp).  
+
+The model relies on Leclerc’s pole start and strong recent team performance to raise the estimate, while the relatively lower points gap to the leader and the absence of recent DNFs temper it.  
+Background facts: Leclerc has 5 previous starts at Monaco with no wins or podiums, 7 races this season before the GP with 4 podiums, and Ferrari has 18 classified finishes and 9 podiums in its last 20 car entries."
+ex6,openai/gpt-oss-120b,1,True,0.833,0.429,False,"con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,front_row,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos",True,13.402546882629395,1055,336,"Predicted podium probability: **72.8%** – Predicted class: **PODIUM** (decision threshold 21.7%).  
+The model relies on a front‑row start (grid slot 1) which adds **+28.2 pp**, the team’s strong recent finishing percentile (13.2 %) which adds **+7.7 pp**, and Leclerc’s recent podium rate (60 % over his last five starts) which adds **+6.0 pp**; these are the biggest upward pushes.  
+It is pulled down slightly by Leclerc’s points as a share of the leader (70.2 % of the leader’s points) at **‑1.8 pp**, his zero‑DNF rate over the last ten starts at **‑1.6 pp**, and the team’s zero mechanical‑DNF rate over the last ten races at **‑1.1 pp**.  
+The model therefore leans heavily on the pole‑position start and recent strong team performance, while modestly discounting the relatively lower points share and the perfect reliability record.  
+For background, Leclerc has started five times at Monaco before this race with a best finish of fourth, and Ferrari has classified 18 of its last 20 entries with nine podiums, but these facts were not direct inputs to the model."
+ex6,qwen/qwen3.8-27b,1,True,0.833,0.333,False,"con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos",True,1.7904181480407715,1061,214,"The model predicts a 72.8% probability that Charles Leclerc will finish on the podium, which places him in the PODIUM class. This estimate is heavily pushed up by his starting grid slot of 1, which contributes +28.2 percentage points, along with the team’s recent average finishing percentile of 13.2% (+7.7 pp) and his own 60.0% podium rate over the last five starts (+6.0 pp). On the other hand, the model relies on his points as a percentage of the leader (70.2%) to push the probability down by 1.8 percentage points, while his zero DNF rate in the last ten starts and the team’s zero mechanical-DNF rate also slightly lower the estimate by 1.6 and 1.1 percentage points, respectively. As background context, Leclerc has started this circuit five times previously without a win or podium, and Ferrari has classified 18 of its last 20 car entries."
+ex6,allam-2-7b,1,True,0.333,1.0,False,"drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos",True,13.195568799972534,1142,458,"Alright, let's break down the prediction for a non-technical Formula 1 fan:
+
+1. Charles Leclerc has a predicted podium probability of 72.8% and is classified as being in the PODIUM class.
+
+2. The model considers several factors to increase the probability of Charles Leclerc finishing on the podium. The top three features pushing the probability up are:
+    - Starting grid slot (1st place): This helps Charles Leclerc's chances by 28.2 percentage points.
+    - Constructor's classified-finish rate (9/18): This contributes positively by 10.1 percentage points.
+    - Driver's podium rate in the last 5 races: This boosts Charles Leclerc's chances by 4.6 percentage points.
+
+3. The model relies on the following factors:
+    - Starting from the first position on the grid: This indicates Charles Leclerc has a strong starting position, which is crucial for podium chances.
+    - The constructor's success rate in the last 20 races: This shows that Charles Leclerc's team has a good track record, which helps his chances.
+    - Charles Leclerc's podium rate in the last 5 races: This highlights his recent podium success rate, which is a positive factor for his podium chances.
+
+4. The pre-race facts mentioned are:
+    - Charles Leclerc's starting position: We only use this information for context, not as a direct input for the model.
+    - Constructor's classified-finish rate: We use this for context, not as a direct input.
+    - Driver's podium rate in the last 5 races: We use this for context, not as a direct input.
+
+5. Remember, this model doesn't predict how the race will end, but explains the factors contributing to Charles Leclerc's chances of finishing on the podium."
+ex6,openai/gpt-oss-20b,2,True,0.833,0.333,False,"con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos",True,0.6973137855529785,1131,174,"Predicted podium probability: 72.8 % – Predicted class: PODIUM.  
+The model relies on Leclerc starting from pole (+28.2 pp), his strong recent podium record (+6.0 pp), and the team’s good recent finishing average (+7.7 pp) to push the estimate up.  
+It pulls the estimate down with his points share of the leader (‑1.8 pp), his zero DNF rate (‑1.6 pp) and the team’s zero mechanical DNFs (‑1.1 pp).  
+Background: Leclerc has raced Monaco five times before with no wins or podiums, and Ferrari has finished 18 of its last 20 cars, nine of them on the podium."
+ex6,openai/gpt-oss-120b,2,True,0.833,0.333,False,"con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,drv_points_share_before,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos",True,13.077414274215698,1131,216,"Predicted podium probability: 72.8% – Predicted class: PODIUM.  
+What pushes it up: starting from pole position adds about 28.2 pp, the team’s strong recent finishing record adds roughly 7.7 pp, and Leclerc’s recent podium rate of 60 % contributes about 6.0 pp.  
+What pulls it down: his points tally being 70.2 % of the leader trims about 1.8 pp, a zero‑DNF rate in his last ten races subtracts around 1.6 pp, and the team’s zero mechanical‑DNF rate removes about 1.1 pp.  
+For background, Leclerc has started five times at Monaco with a best finish of fourth, has already collected 101 points and four podiums this season, while Ferrari has classified 18 of its last 20 entries and earned nine podiums in those runs."
+ex6,qwen/qwen3.8-27b,2,True,0.333,0.667,False,"drv_finish_pct_last5,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos",True,0.6267440319061279,1140,146,"The model predicts a 72.8% chance that Charles Leclerc finishes on the podium, which places him in the PODIUM class. This high estimate is primarily driven by his pole position start, which added 28.2 percentage points, along with Ferrari's strong recent finishing record and his own high podium rate over the last five races. On the other hand, the model slightly lowered the probability based on his championship points deficit relative to the leader and the fact that he has had no retirements in his last ten starts. As background, Leclerc has started this race five times previously without a win or podium, and Ferrari has finished 18 of their last 20 car entries."
+ex6,allam-2-7b,2,True,0.333,1.0,False,"drv_champ_pos_before,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_dnf_rate_last10,drv_podium_rate_last5,drv_points_share_before,grid_pos",True,0.5180590152740479,1225,278,"In the 2024 Monaco Grand Prix, Charles Leclerc has a 72.8% chance of finishing on the podium.
+
+The model considers several factors to predict this probability:
+
+1. Starting from the third position on the grid: Starting grid slot = 3 (pushed the probability up by +24.4 percentage points)
+2. His strong recent podium record: His recent podium record (pushed the probability up by +18.4 percentage points)
+3. The team's consistent performance: How the team has finished lately (pushed the probability up by +10.0 percentage points)
+4. His strong position in the championship: His place in the championship (pushed the probability up by +6.0 percentage points)
+
+In the background, Charles Leclerc has a 5-race history of finishing on the podium, with a team that has finished in the top 6 in the last 5 races, and Charles is currently ranked 5th in the championship standings. 
+
+Charles Leclerc's strong starting position, his podium record, his team's recent performance, and his strong position in the championship all contribute to his high probability of finishing on the podium in the Monaco Grand Prix."
+ex7,openai/gpt-oss-20b,1,True,0.833,0.429,False,"con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,drv_podium_rate_last5,front_row,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos",True,0.5090470314025879,1047,310,"Predicted podium probability: 60.0%  
+Predicted class: PODIUM (decision threshold 21.7%, chosen on validation in Milestone 1)  
+
+The model pushed the probability UP mainly with Lewis Hamilton’s starting grid slot of 2 (+22.1 pp), the team’s strong recent average finishing percentile of 17.9 % (+6.6 pp), and his career podium rate of 57.7 % (+6.3 pp).  
+It pushed the probability DOWN with a driver DNF rate of 10.0 % in the last 10 starts (‑0.8 pp), the team’s mechanical‑DNF rate of 5.0 % in the last 10 races (‑0.7 pp), and the driver’s average finishing percentile of 20.0 % in the last 5 starts (‑0.6 pp).  
+
+The model relies on these features to shape the estimate, using the strong front‑row start and team performance to lift the odds, while recent DNFs and finishing consistency pull them slightly lower.  
+Background facts: Hamilton has 8 wins and 14 podiums at Silverstone in 18 previous starts, and he has 1 podium in the 11 races of this season before the British Grand Prix. Mercedes has classified 18 of its last 20 car entries, with 3 podiums among them."
+ex7,openai/gpt-oss-120b,1,True,0.833,0.5,False,"con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,front_row,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos",True,4.930950880050659,1047,323,"Predicted podium probability: **60.0 %**, predicted class: **PODIUM** (decision threshold 21.7 %).  
+The model relies on a front‑row start (grid slot 2) adding **+22.1 pp**, the team’s strong recent finishing percentile (17.9 %) adding **+6.6 pp**, and Hamilton’s career podium rate (57.7 %) adding **+6.3 pp**, which push the estimate up.  
+It is pulled down by a modest recent DNF rate (10 % over the last 10 starts) contributing **‑0.8 pp**, the team’s mechanical‑DNF rate (5 % over the last 10 races) contributing **‑0.7 pp**, and a relatively low average finishing percentile in Hamilton’s last five races (20 %) contributing **‑0.6 pp**.  
+The model therefore leans heavily on the advantage of starting second and the historically high podium conversion of Hamilton’s career, while slightly discounting his recent reliability hiccups.  
+For background, Hamilton has 8 wins and 14 podiums from 18 previous Silverstone starts, and Mercedes has classified 18 of its last 20 entries, showing a solid track record at this venue."
+ex7,qwen/qwen3.8-27b,1,True,0.833,0.4,False,"con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos",True,0.9849159717559814,1055,180,"The model predicts a 60.0% probability that Lewis Hamilton finishes on the podium, placing him in the PODIUM class. This estimate is heavily driven upward by his starting grid slot of 2, which contributes +22.1 percentage points, along with the team’s recent average finishing percentile (+6.6 pp) and his career podium rate (+6.3 pp). On the downside, the model slightly lowers the probability based on his recent DNF rate (-0.8 pp), the team’s mechanical-DNF rate (-0.7 pp), and his recent average finishing percentile (-0.6 pp). While the model does not use historical circuit data as an input, it is worth noting that Hamilton has a strong record at Silverstone with 8 wins in previous starts. The final prediction relies on these specific statistical features rather than past performance at this specific track."
+ex7,allam-2-7b,1,True,0.167,0.5,True,"drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos",False,0.4850490093231201,1135,383,"Alright, let's break down the prediction for a non-technical Formula 1 fan:
+
+1. Based on the model, Lewis Hamilton has a 60% chance of finishing on the podium in the 2024 British Grand Prix. This means there's a 60% chance he'll be on the top 3 at the end of the race.
+
+2. The model considers several factors to predict this outcome. The top three features pushing the probability up are:
+   - Starting grid slot (2nd place): This helps Lewis Hamilton's chances by 22.1 percentage points.
+   - Constructor's classified-finish rate (Mercedes): This improves Lewis Hamilton's chances by 10.0 percentage points.
+   - Driver podium rate (Lewis Hamilton): This boosts Lewis Hamilton's chances by 9.9 percentage points.
+
+3. The model doesn't say these factors directly cause Lewis Hamilton to win, but they contribute positively to his chances. For example, starting from the second position (2nd place) gives him a better starting position, which is crucial for podium finishes. The high podium rate (60%) and classified-finish rate (80%) from his team, Mercedes, indicate that they have a strong history of delivering top-3 results.
+4. The model doesn't rely on the pre-race facts mentioned, like Lewis Hamilton's track record at Silverstone or his points in the season. These facts are background information, not influencing the prediction directly.
+5. Remember, this is just a prediction based on the model's analysis, and the actual outcome might differ due to various factors like race conditions, driver mistakes, or team strategies."
+ex7,openai/gpt-oss-20b,2,True,0.833,0.4,False,"con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos",True,0.609778881072998,1123,188,"Predicted podium probability: 60.0 % – PODIUM.  
+The model pushes the estimate up mainly with Lewis starting second on the grid (+22.1 pp), the team’s strong recent finishing average (+6.6 pp), and his high career podium rate (+6.3 pp).  
+It pulls the estimate down slightly with a 10 % recent DNF rate (‑0.8 pp), the team’s 5 % mechanical‑DNF rate (‑0.7 pp), and his 20 % recent finishing percentile (‑0.6 pp).  
+Background: Lewis has 8 wins and 14 podiums at Silverstone, has not yet won this season but has one podium, and Mercedes has finished 18 of its last 20 cars in the top positions."
+ex7,openai/gpt-oss-120b,2,True,0.833,0.5,False,"con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,front_row,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos",True,5.168741941452026,1123,415,"Predicted podium probability: 60.0 %, Predicted class: PODIUM.  
+The model relies on his front‑row start (second on the grid) which adds about 22.1 percentage points, the team’s strong recent finishing record (average finishing percentile 17.9 %) which adds roughly 6.6 pp, and his impressive career podium rate (57.7 %) which contributes another 6.3 pp.  
+It is pulled down a little by his recent DNF rate (10 % over the last ten races) – about ‑0.8 pp, the team’s mechanical‑DNF rate (5 % over the last ten races) – about ‑0.7 pp, and his modest recent finishing percentile (20 %) – about ‑0.6 pp.  
+For context, Hamilton has started from Silverstone 18 times before, winning eight times and standing on the podium 14 times, while this season he has one podium from eleven races; Mercedes has classified 18 of its last 20 car entries with three podiums among them."
+ex7,qwen/qwen3.8-27b,2,True,0.667,0.5,False,"con_mech_dnf_rate_last10,drv_career_podium_rate,drv_finish_pct_last5,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos",True,0.5251848697662354,1134,145,"The model predicts a 60.0% chance of a podium finish, placing Lewis Hamilton in the PODIUM class. This estimate is heavily pushed up by his starting position second on the grid, which adds 22.1 percentage points, along with the team's strong recent finishing record and his high career podium rate, contributing another 6.6 and 6.3 points respectively. On the downside, his recent reliability issues and the team's mechanical failure rate slightly lower the prediction, subtracting 0.8 and 0.7 percentage points. As background, Hamilton has a historic record at Silverstone with eight wins, though he has only secured one podium in his eleven races this season."
+ex7,allam-2-7b,2,True,0.167,0.333,True,"drv_champ_pos_before,drv_podium_rate_last5,grid_pos","con_finish_pct_last5,con_mech_dnf_rate_last10,drv_career_podium_rate,drv_dnf_rate_last10,drv_finish_pct_last5,grid_pos",False,12.978487014770508,1218,273,"In the 2024 British Grand Prix, the model predicts a 60% chance of Lewis Hamilton securing a podium finish.
+
+The model attributes this probability to the following factors:
+1. Starting third on the grid: Lewis Hamilton's position at the start of the race has a significant impact, pushing the probability up by +22.1 percentage points.
+2. His strong recent podium record: Starting from the third position, his track record of consistently finishing on the podium in the last 5 races has boosted the probability by +10.0 percentage points.
+3. The team's strong performance lately: The model considers the team's consistent top-3 finishes in the last 5 races, contributing to the probability increase by +9.9 percentage points.
+
+In the background, we know that Lewis Hamilton has a strong track record at Silverstone Circuit, where he has finished on the podium in 8 out of 18 starts. Additionally, his current championship position is 8th, and the team has been performing well, finishing in the top 3 in 3 out of the last 5 races.
+
+Remember, this explanation is based on the model's analysis and doesn't guarantee the actual outcome of the race."

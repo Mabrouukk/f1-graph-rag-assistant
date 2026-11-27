@@ -66,8 +66,19 @@ REFUSAL_RE = re.compile(r"(does(?:n't| not) (?:contain|include|have|show|cover|l
                         r"unable to|insufficient|isn't (?:in|available|included|recorded)|not able to|doesn't tell)", re.I)
 
 
+LIST_MARK_RE = re.compile(r"(^|\n)\s*(?:\d{1,2}[.)]|[-*•])\s+")
+DASHES = dict.fromkeys(map(ord, "‐‑‒–—―−"), "-")
+
+
+def clean_text(text: str) -> str:
+    text = (text or "").translate(DASHES).replace(" ", " ").replace(" ", " ").replace("**", "")
+    text = re.sub(r"(?<!\d)(\d{1,3}) (\d{3})(?!\d)", r"\1\2", text)          # "1 334" -> "1334"
+    return re.sub(r"(?<=\s)(\d{1,2})[.)]\s+(?=[A-Z][A-Za-z ]{0,30}:)", " ", text)   # inline list markers "4. Average finish:"
+
+
 def numbers_in(text: str):
-    t = DATE_RE.sub(" ", TIME_RE.sub(" ", text.replace("‑", "-").replace("–", "-")))
+    text = LIST_MARK_RE.sub(r"\1", clean_text(text))        # list enumeration "1. ", "2) " is not a fact
+    t = DATE_RE.sub(" ", TIME_RE.sub(" ", text))
     t = re.sub(r"(?<=\d)(st|nd|rd|th)\b", "", t)
     vals = []
     for m in NUM_RE.findall(t):
@@ -79,6 +90,7 @@ def numbers_in(text: str):
 
 
 def strings_in(text: str):
+    text = clean_text(text)
     return set(TIME_RE.findall(text)) | set(DATE_RE.findall(text))
 
 
@@ -115,6 +127,7 @@ def gold_values(rows, columns, k):
 
 
 def value_in_answer(v, answer: str) -> bool:
+    answer = clean_text(answer)
     a = norm(answer)
     if isinstance(v, bool):
         return True
@@ -149,12 +162,15 @@ def correctness(answer: str, gold_rows, columns, k) -> float:
 
 
 def context_text(question, entities_text, rows, scope):
-    return " ".join([question, entities_text or "", scope or "", json.dumps(rows, ensure_ascii=False)])
+    from f1assist.llm import PERSONA
+    return " ".join([PERSONA, question, entities_text or "", scope or "", json.dumps(rows, ensure_ascii=False)])
 
 
 def unsupported(answer: str, ctx: str, rows=None):
     """Numbers and driver/constructor names in the answer that are not in the context."""
     ctx_nums = numbers_in(ctx)
+    for d in DATE_RE.findall(ctx):                    # "1987-07-03" may be written "July 3, 1987"
+        ctx_nums += [float(x) for x in d.split("-")]
     allowed = set()
     for n in ctx_nums:
         allowed |= _num_variants(n)

@@ -1,0 +1,24 @@
+done ex1
+done ex2
+done ex3
+done ex4
+done ex5
+done ex6
+done ex7
+case          driver                      race  probability predicted  actual_finish  graph_facts
+ ex1    Lando Norris     2024 Miami Grand Prix       0.2710    podium              1            3
+ ex2  Max Verstappen  2023 Japanese Grand Prix       0.8868    podium              1            3
+ ex3  Max Verstappen 2024 São Paulo Grand Prix       0.0522 no podium              1            3
+ ex4    Lando Norris 2024 São Paulo Grand Prix       0.7829    podium              6            3
+ ex5 Alexander Albon  2023 Canadian Grand Prix       0.0138 no podium              7            3
+ ex6 Charles Leclerc    2024 Monaco Grand Prix       0.7283    podium              1            3
+ ex7  Lewis Hamilton   2024 British Grand Prix       0.6003    podium              1            3
+ version               model  api_ok  fidelity_recall  fidelity_precision  causal_language_rate  probability_quoted  mean_latency_s  mean_input_tokens  mean_output_tokens
+       1          allam-2-7b     1.0            0.310               0.774                 0.714               0.857           8.403           1137.000             384.286
+       1 openai/gpt-oss-120b     1.0            0.714               0.490                 0.000               1.000           3.970           1049.571             305.000
+       1  openai/gpt-oss-20b     1.0            0.928               0.513                 0.000               1.000           0.673           1049.571             301.286
+       1    qwen/qwen3.8-27b     1.0            0.691               0.464                 0.000               1.000           1.138           1055.286             194.714
+       2          allam-2-7b     1.0            0.262               0.809                 0.143               0.714           7.630           1220.000             316.000
+       2 openai/gpt-oss-120b     1.0            0.595               0.560                 0.000               1.000          12.120           1125.571             258.571
+       2  openai/gpt-oss-20b     1.0            0.667               0.512                 0.000               1.000           0.594           1125.571             186.286
+       2    qwen/qwen3.8-27b     1.0            0.476               0.614                 0.000               1.000           0.706           1134.286             154.286

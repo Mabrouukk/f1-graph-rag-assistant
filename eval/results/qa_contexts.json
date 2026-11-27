@@ -102,7 +102,7 @@
   "id": "dp3",
   "intent": "driver_performance",
   "category": "ambiguous",
-  "question": "Ralf",
+  "question": "How many wins did Schumacher score in 2001?",
   "conversation": [
    "How many wins did Schumacher score in 2001?",
    "Ralf"
@@ -766,7 +766,7 @@
   "template": "race_results",
   "template_description": "Finishing order of one race (podium by default, top N on request).",
   "scope": "Official race classification of that Grand Prix (positionOrder); sprint races are not in the graph.",
-  "slots": "race = 2019 German Grand Prix; season = 2019",
+  "slots": "race = 2019 German Grand Prix",
   "rows": [
    {
     "race": "2019 German Grand Prix",
@@ -861,7 +861,7 @@
   "template": "race_results",
   "template_description": "Finishing order of one race (podium by default, top N on request).",
   "scope": "Official race classification of that Grand Prix (positionOrder); sprint races are not in the graph.",
-  "slots": "race = 2021 Abu Dhabi Grand Prix; season = 2021",
+  "slots": "race = 2021 Abu Dhabi Grand Prix",
   "rows": [
    {
     "race": "2021 Abu Dhabi Grand Prix",
@@ -957,7 +957,7 @@
   "template": "race_fastest_lap",
   "template_description": "Fastest laps of one race (rank 1 = fastest lap of the race).",
   "scope": "Fastest-lap data exists in the graph only from 2004 onwards.",
-  "slots": "race = 2021 Italian Grand Prix; season = 2021",
+  "slots": "race = 2021 Italian Grand Prix",
   "rows": [
    {
     "race": "2021 Italian Grand Prix",
@@ -1041,7 +1041,7 @@
   "template": "race_retirements",
   "template_description": "Drivers who were not classified at the finish of one race, with the recorded status.",
   "scope": "Not classified = any status other than 'Finished' or '+n Laps' (accidents, failures, disqualifications).",
-  "slots": "race = 2022 Bahrain Grand Prix; season = 2022",
+  "slots": "race = 2022 Bahrain Grand Prix",
   "rows": [
    {
     "race": "2022 Bahrain Grand Prix",
@@ -1446,7 +1446,7 @@
   "template": "race_qualifying",
   "template_description": "Qualifying order of one race (pole-sitter and front of the grid) with the actual starting slot.",
   "scope": "Qualifying classification (before penalties); 'grid' is the slot actually started from.",
-  "slots": "race = 2021 Monaco Grand Prix; season = 2021",
+  "slots": "race = 2021 Monaco Grand Prix",
   "rows": [
    {
     "race": "2021 Monaco Grand Prix",
@@ -1523,7 +1523,7 @@
   "template": "grid_gains",
   "template_description": "Drivers who gained the most places from their starting slot to the finish in one race.",
   "scope": "Places gained = grid slot - official finishing position; pit-lane starters (grid 0) are excluded.",
-  "slots": "circuit = Autodromo Nazionale di Monza; race = 2021 Italian Grand Prix; season = 2021",
+  "slots": "race = 2021 Italian Grand Prix",
   "rows": [
    {
     "race": "2021 Italian Grand Prix",
@@ -1681,7 +1681,7 @@
   "template": "race_fastest_stops",
   "template_description": "Fastest (or slowest) pit stops of one race.",
   "scope": "Pit-stop data exists from 2011. The recorded duration is the time spent in the pit lane (entry to exit), not the stationary tyre-change time; stops of 60 s or more (red-flag periods) are excluded.",
-  "slots": "race = 2023 Qatar Grand Prix; season = 2023",
+  "slots": "race = 2023 Qatar Grand Prix",
   "rows": [
    {
     "race": "2023 Qatar Grand Prix",
@@ -1723,7 +1723,7 @@
   "template": "race_stops_per_driver",
   "template_description": "Number of pit stops per driver in one race and the race average.",
   "scope": "Pit-stop data exists from 2011; drivers with no recorded stop are not listed.",
-  "slots": "race = 2022 Monaco Grand Prix; season = 2022",
+  "slots": "race = 2022 Monaco Grand Prix",
   "rows": [
    {
     "race": "2022 Monaco Grand Prix",

@@ -29,7 +29,8 @@ TASK_RULES = """Answer the question using ONLY the retrieved results above.
 TASK_RULES_V2 = TASK_RULES + """
 6. Mention only the columns that answer the question; do not list the other columns.
 7. If several rows are returned, name the first row as the answer and mention at most two more rows.
-8. Never turn a figure into another unit or a percentage unless that exact value is in the results."""
+8. Never turn a figure into another unit or a percentage unless that exact value is in the results.
+9. A short follow-up question ("And in 2020?", "What about Norris?") is about the extracted entities above: answer it from the retrieved results."""
 
 FEW_SHOT = [
     {"question": "How many podiums did Leclerc get in 2022?", "intent": "driver_performance",
@@ -61,24 +62,44 @@ def _rows_block(rows: list[dict], max_rows: int = 25) -> str:
     return "\n".join(lines) + more
 
 
-def context_block(question, intent, intent_desc, entities_text, template, template_desc, scope, rows) -> str:
-    return (f"### Context\nUser question: {question}\nDetected intent: {intent} ({intent_desc})\n"
+TIME_PHRASE = re.compile(r"\b(in|for|during|before|after|since|until|from|between|of|by)?\s*(the\s+)?(YEAR(\s*(and|to|-)\s*YEAR)?|YEAR\s+season|YEARs)\b", re.I)
+
+
+def standalone_question(previous_question: str, entities_text: str) -> str:
+    """Deterministic rewrite of a follow-up: the previous question with its entities masked and its time phrase
+    removed, applied to the current entities (e.g. 'how many wins did DRIVER have at CIRCUIT' for: ...)."""
+    from .entities import extract
+    masked = extract(previous_question).masked
+    masked = re.sub(r"\s+", " ", TIME_PHRASE.sub(" ", masked)).strip(" ?")
+    return f"{masked}? (for: {entities_text})"
+
+
+def context_block(question, intent, intent_desc, entities_text, template, template_desc, scope, rows, previous_question=None) -> str:
+    prev = ""
+    if previous_question:
+        prev = (f"Standalone form of this follow-up (previous question with the new entities): "
+                f"{standalone_question(previous_question, entities_text)}\n")
+    return (f"### Context\nUser question: {question}\n{prev}Detected intent: {intent} ({intent_desc})\n"
             f"Extracted entities: {entities_text or 'none'}\nCypher template: {template} ({template_desc})\n"
             f"Data scope: {scope}\nRetrieved results ({len(rows)} row{'s' if len(rows) != 1 else ''}):\n{_rows_block(rows)}")
 
 
 def build_messages(question, intent, intent_desc, entities_text, template, template_desc, scope, rows,
-                   few_shot: bool = False, version: int = 1) -> list[dict]:
+                   few_shot: bool = False, version: int = 1, previous_question: str | None = None) -> list[dict]:
     rules = TASK_RULES_V2 if version >= 2 else TASK_RULES
     msgs = [{"role": "system", "content": PERSONA}]
+    if version < 2:
+        previous_question = None
     if few_shot:
-        for ex in FEW_SHOT:
+        # v2: the "context is insufficient" example goes first, so the last example the model sees is a normal answer
+        examples = FEW_SHOT if version < 2 else [FEW_SHOT[2], FEW_SHOT[0], FEW_SHOT[1]]
+        for ex in examples:
             msgs.append({"role": "user", "content": context_block(ex["question"], ex["intent"], "", ex["entities"],
                                                                   ex["template"], "", ex["scope"], ex["rows"])
                          + "\n\n### Task\n" + rules})
             msgs.append({"role": "assistant", "content": ex["answer"]})
     msgs.append({"role": "user", "content": context_block(question, intent, intent_desc, entities_text, template,
-                                                          template_desc, scope, rows) + "\n\n### Task\n" + rules})
+                                                          template_desc, scope, rows, previous_question) + "\n\n### Task\n" + rules})
     return msgs
 
 

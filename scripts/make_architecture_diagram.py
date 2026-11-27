@@ -38,7 +38,7 @@ def main():
                                                               "deployed: hybrid"], C["pre"])
     box(ax, 0.72, 0.55, 0.28, 0.33, "3  Session state", ["entity cache (last entities)", "cached intent / template", "follow-ups replace only the named slot",
                                                          "pending clarification turns", "out-of-scope keeps the cache", "", "every turn logged (logs/turns.jsonl)"], C["ui"])
-    box(ax, 1.06, 0.55, 0.31, 0.33, "4  Graph retrieval layer", ["29 parameterised Cypher templates", "router: intent + slots + wording", "-> template + $parameters",
+    box(ax, 1.06, 0.55, 0.31, 0.33, "4  Graph retrieval layer", ["30 parameterised Cypher templates", "router: intent + slots + wording", "-> template + $parameters",
                                                                  "no user text in Cypher; LIMIT / aggregation", "empty result -> 'no data' (no LLM)",
                                                                  "graph-shaped rows -> subgraph"], C["ret"])
     box(ax, 1.43, 0.55, 0.31, 0.33, "5  LLM layer", ["persona / context / task prompt", "zero-shot | few-shot", "4 models on Groq (gpt-oss 20B/120B,",

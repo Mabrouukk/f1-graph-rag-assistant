@@ -17,7 +17,8 @@ from f1assist.prediction.explain import build_messages, fidelity, graph_facts
 from f1assist.prediction.features import prefill
 
 
-def main():
+def main(models=None):
+    models = models or list(LLM_MODELS)
     cases = json.load(open(os.path.join(ROOT, "eval", "explain_cases.json")))["cases"]
     out, case_rows = [], []
     for c in cases:
@@ -32,7 +33,7 @@ def main():
                           "graph_facts": len(facts)})
         for version in (1, 2):
             msgs = build_messages(c["driver"], E.race_label(race["id"]), values, pred, shap, facts, M.global_importance(), version=version)
-            for m in LLM_MODELS:
+            for m in models:
                 r = cached_chat(m, msgs, max_tokens=500, tag=f"explain:{c['id']}:v{version}")
                 fid = fidelity(r["text"], shap["contributions"]) if r["ok"] else {}
                 out.append({"case": c["id"], "model": m, "version": version, "ok": r["ok"], "recall_top": fid.get("recall_top", 0),
@@ -55,4 +56,7 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    import argparse
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--models", default=",".join(LLM_MODELS))
+    main(ap.parse_args().models.split(","))

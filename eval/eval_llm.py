@@ -26,14 +26,15 @@ from f1assist.pipeline import entities_text
 from f1assist.templates import T
 
 
-def run(version: int, styles: list[str], models: list[str]):
-    contexts = json.load(open(os.path.join(RESULTS, "qa_contexts.json"), encoding="utf-8"))
+def run(version: int, styles: list[str], models: list[str], contexts_file: str = "qa_contexts.json"):
+    contexts = json.load(open(os.path.join(RESULTS, contexts_file), encoding="utf-8"))
     ts = load_testset()
     rows_out = []
     for ctx in contexts:
         for style in styles:
             msgs = build_messages(ctx["question"], ctx["pipeline_intent"], INTENTS[ctx["pipeline_intent"]], ctx["slots"], ctx["template"],
-                                  ctx["template_description"], ctx["scope"], ctx["rows"], few_shot=(style == "few"), version=version)
+                                  ctx["template_description"], ctx["scope"], ctx["rows"], few_shot=(style == "few"), version=version,
+                                  previous_question=ctx["conversation"][-2] if len(ctx["conversation"]) > 1 and ctx["category"] == "follow-up" else None)
             for m in models:
                 r = cached_chat(m, msgs, tag=f"qa:{ctx['id']}:{style}:v{version}")
                 text = r["text"] if r["ok"] else ""
@@ -76,6 +77,7 @@ def run(version: int, styles: list[str], models: list[str]):
                      "correctness": round(g["correctness"].mean(), 3), "faithfulness": round(g["faithful"].mean(), 3),
                      "oos_refusal_pipeline": round(oos_rate, 3), "insufficient_context_refusal": round(icg["refused"].mean(), 3),
                      "mean_latency_s": round(g.loc[g["ok"], "latency_s"].mean(), 3),
+                     "median_latency_s": round(g.loc[g["ok"], "latency_s"].median(), 3),
                      "mean_input_tokens": round(g.loc[g["ok"], "input_tokens"].mean(), 1),
                      "mean_output_tokens": round(g.loc[g["ok"], "output_tokens"].mean(), 1)})
     s = pd.DataFrame(summ).sort_values(["style", "model"])
@@ -89,5 +91,6 @@ if __name__ == "__main__":
     ap.add_argument("--version", type=int, default=1)
     ap.add_argument("--styles", default="zero,few")
     ap.add_argument("--models", default=",".join(LLM_MODELS))
+    ap.add_argument("--contexts", default=None, help="default: qa_contexts_v1.json for version 1, qa_contexts.json otherwise")
     a = ap.parse_args()
-    run(a.version, a.styles.split(","), a.models.split(","))
+    run(a.version, a.styles.split(","), a.models.split(","), a.contexts or ("qa_contexts_v1.json" if a.version == 1 else "qa_contexts.json"))

@@ -14,26 +14,36 @@ from .features import LABEL, SPEC, to_display
 
 # words a reader would use for each feature (for the fidelity metric)
 FEATURE_TERMS = {
-    "grid_pos": ["grid", "starting position", "starting slot", "starts from", "starting from", "start from", "pole", "p1", "p2", "p3", "slot"],
+    "grid_pos": ["grid", "starting position", "starting slot", "starts from", "starting from", "start from", "starts on",
+                 "starting on", "pole", "on the grid", "grid slot", "grid position", "starting spot", "start position"],
     "front_row": ["front row", "front-row"],
     "pit_lane_start": ["pit lane", "pit-lane"],
-    "quali_pos": ["qualifying position", "qualified", "qualifying result"],
-    "quali_gap_pct": ["gap to pole", "off pole", "slower than pole", "qualifying gap", "qualifying pace", "gap"],
-    "grid_vs_quali": ["penalty", "grid minus qualifying", "dropped back", "grid drop"],
-    "drv_podium_rate_last5": ["recent podium", "last 5 starts", "last five starts", "recent form", "podium rate"],
-    "drv_finish_pct_last5": ["finishing percentile", "recent finishing", "recent finishes", "average finish"],
-    "drv_dnf_rate_last10": ["dnf rate", "retirement rate", "did not finish", "dnfs"],
-    "drv_career_starts": ["career starts", "experience", "starts in his career", "earlier starts"],
-    "drv_career_podium_rate": ["career podium", "career record"],
-    "con_podium_rate_last5": ["team podium", "team's podium", "team's recent podium", "car's recent podium"],
-    "con_finish_pct_last5": ["team finishing", "team's finishing", "team's recent finishes", "team's average finish", "car's recent"],
-    "con_mech_dnf_rate_last10": ["mechanical", "reliability"],
-    "drv_champ_pos_before": ["championship position", "in the championship", "championship standing", "standings position"],
-    "drv_points_share_before": ["points share", "share of the leader", "leader's points", "% of the leader", "percentage of the leader", "points relative to the leader", "points tally"],
-    "drv_wins_before": ["wins this season", "wins so far", "season wins", "wins before"],
-    "con_champ_pos_before": ["team championship", "constructors' championship", "constructors championship", "team's championship"],
-    "con_points_share_before": ["team points", "team's points", "leading team", "percentage of the leading team", "team's points share"],
-    "field_size": ["field size", "cars starting", "starters", "number of cars"],
+    "quali_pos": ["qualifying position", "qualified", "qualifying result", "in qualifying he", "qualifying spot"],
+    "quali_gap_pct": ["gap to pole", "off pole", "slower than pole", "qualifying gap", "qualifying pace", "gap", "off the pole time",
+                      "slower than the pole", "pole time"],
+    "grid_vs_quali": ["penalty", "grid minus qualifying", "dropped back", "grid drop", "places from qualifying", "qualifying to the grid",
+                      "grid penalty", "moved back", "behind where he qualified", "lost places", "gained places from qualifying"],
+    "drv_podium_rate_last5": ["recent podium", "last 5 starts", "last five starts", "last five races", "last 5 races", "recent form",
+                              "podium rate", "recent podiums"],
+    "drv_finish_pct_last5": ["finishing percentile", "recent finishing", "recent finishes", "average finish", "finished lately",
+                             "recent results", "where he has finished"],
+    "drv_dnf_rate_last10": ["dnf rate", "retirement rate", "did not finish", "dnfs", "retirements"],
+    "drv_career_starts": ["career starts", "experience", "starts in his career", "earlier starts", "races of experience"],
+    "drv_career_podium_rate": ["career podium", "career record", "podiums over his career", "career-long"],
+    "con_podium_rate_last5": ["team podium", "team's podium", "team's recent podium", "car's recent podium", "team has been on the podium"],
+    "con_finish_pct_last5": ["team finishing", "team's finishing", "team's recent finishes", "team's average finish", "car's recent",
+                             "team has finished", "how the team has finished", "team's recent results", "team's form"],
+    "con_mech_dnf_rate_last10": ["mechanical", "reliability", "breakdowns"],
+    "drv_champ_pos_before": ["championship position", "in the championship", "championship standing", "standings position",
+                             "place in the championship", "championship leader", "leads the championship", "leading the championship"],
+    "drv_points_share_before": ["points share", "share of the leader", "leader's points", "% of the leader", "percentage of the leader",
+                                "points relative to the leader", "points tally", "points standing", "his points"],
+    "drv_wins_before": ["wins this season", "wins so far", "season wins", "wins before", "victories this season", "wins already"],
+    "con_champ_pos_before": ["team championship", "constructors' championship", "constructors championship", "team's championship",
+                             "team's place", "team's standing", "team's championship standing", "constructors' standings"],
+    "con_points_share_before": ["team points", "team's points", "leading team", "percentage of the leading team", "team's points share",
+                                "points haul"],
+    "field_size": ["field size", "cars starting", "starters", "number of cars", "cars on the grid"],
 }
 CAUSAL_RE = re.compile(r"\b(because of|caused|causes|cause|due to|leads? to|results? in|thanks to|makes? (him|her|it)|"
                        r"ensures?|guarantees?|is why|responsible for)\b", re.I)
@@ -49,8 +59,9 @@ TASK = """Explain this prediction to a non-technical Formula 1 fan in 4 to 6 sen
 
 
 TASK_V2 = TASK + """
-6. Use plain racing language for features, never the technical feature names: e.g. "starting third on the grid",
-   "his recent podium record", "how the team has finished lately", "his place in the championship".
+6. Use plain racing language for features, never the technical feature names. Patterns (fill in the real values from
+   the context, never copy these placeholders): "starting <N>th on the grid", "his recent podium record",
+   "how the team has finished lately", "his place in the championship".
 7. Put the explanation in this order: the probability, what pushed it up, what pushed it down, then one sentence of background facts."""
 
 
@@ -147,7 +158,7 @@ def _norm_text(text: str) -> str:
     t = text.lower()
     for ch in ("\u2011", "\u2010", "\u2013", "\u2014"):
         t = t.replace(ch, "-")
-    return t.replace("\u202f", " ").replace("\u00a0", " ")
+    return t.replace("\u202f", " ").replace("\u00a0", " ").replace("\u2019", "'")
 
 
 def mentioned_features(text: str) -> set[str]:

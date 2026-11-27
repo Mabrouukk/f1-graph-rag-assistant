@@ -1,0 +1,9 @@
+model,family,size,style,version,answers,api_ok,correctness,faithfulness,oos_refusal_pipeline,insufficient_context_refusal,mean_latency_s,median_latency_s,mean_input_tokens,mean_output_tokens
+allam-2-7b,SDAIA ALLaM,7B,few,1,36,1.0,0.824,0.833,1.0,0.5,18.226,24.974,1696.4,96.4
+openai/gpt-oss-120b,OpenAI gpt-oss,"120B (MoE, 5.1B active)",few,1,36,1.0,0.944,1.0,1.0,1.0,0.571,0.578,1494.8,78.6
+openai/gpt-oss-20b,OpenAI gpt-oss,"20B (MoE, 3.6B active)",few,1,36,1.0,0.944,1.0,1.0,1.0,0.532,0.515,1494.8,76.7
+qwen/qwen3.8-27b,Alibaba Qwen,27B,few,1,36,1.0,0.972,1.0,1.0,1.0,10.147,13.015,1560.0,58.6
+allam-2-7b,SDAIA ALLaM,7B,zero,1,36,1.0,0.898,0.944,1.0,0.5,3.051,0.396,614.4,114.3
+openai/gpt-oss-120b,OpenAI gpt-oss,"120B (MoE, 5.1B active)",zero,1,36,1.0,0.986,1.0,1.0,1.0,0.628,0.617,569.8,96.7
+openai/gpt-oss-20b,OpenAI gpt-oss,"20B (MoE, 3.6B active)",zero,1,36,1.0,0.986,1.0,1.0,1.0,0.531,0.509,569.8,89.4
+qwen/qwen3.8-27b,Alibaba Qwen,27B,zero,1,36,1.0,0.958,1.0,1.0,1.0,1.575,0.701,556.0,73.7
