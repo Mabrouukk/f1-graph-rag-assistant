@@ -24,6 +24,12 @@ LLM_MODELS = {
 # Evaluation (eval/results/llm_summary_v*.csv): the 7B model copies entities from few-shot examples, so it is
 # always prompted zero-shot; the larger models use the few-shot prompt.
 ZERO_SHOT_MODELS = {"allam-2-7b"}
+# Grounded-answer prompt version per model (eval/results/llm_summary_v2.csv, llm_summary_v3.csv): v2 for the larger
+# models; v3 (placeholders instead of example names, which the 7B model copied) for allam-2-7b.
+PROMPT_VERSION = {"allam-2-7b": 3}
+DEFAULT_PROMPT_VERSION = 2
+# Explanation prompt per model (eval/results/explanations_summary.csv): v3 where it was evaluated, v2 otherwise
+EXPLAIN_PROMPT_VERSION = {"openai/gpt-oss-120b": 3, "allam-2-7b": 3, "openai/gpt-oss-20b": 2, "qwen/qwen3.8-27b": 2}
 DEFAULT_MODEL_A = "openai/gpt-oss-20b"
 DEFAULT_MODEL_B = "qwen/qwen3.8-27b"
 

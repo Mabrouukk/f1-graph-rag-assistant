@@ -17,7 +17,7 @@ from f1assist.prediction.explain import build_messages, fidelity, graph_facts
 from f1assist.prediction.features import prefill
 
 
-def main(models=None):
+def main(models=None, versions=(1, 2, 3)):
     models = models or list(LLM_MODELS)
     cases = json.load(open(os.path.join(ROOT, "eval", "explain_cases.json")))["cases"]
     out, case_rows = [], []
@@ -31,7 +31,7 @@ def main(models=None):
                           "probability": round(pred["probability"], 4), "predicted": "podium" if pred["podium"] else "no podium",
                           "actual_finish": info["actual"]["finish_position"] if info["actual"] else None,
                           "graph_facts": len(facts)})
-        for version in (1, 2):
+        for version in versions:
             msgs = build_messages(c["driver"], E.race_label(race["id"]), values, pred, shap, facts, M.global_importance(), version=version)
             for m in models:
                 r = cached_chat(m, msgs, max_tokens=500, tag=f"explain:{c['id']}:v{version}")
@@ -47,10 +47,13 @@ def main(models=None):
     cases_df.to_csv(os.path.join(RESULTS, "explain_cases_results.csv"), index=False)
     df.to_csv(os.path.join(RESULTS, "explanations.csv"), index=False)
     print(cases_df.to_string(index=False))
-    summ = df.groupby(["version", "model"]).agg(api_ok=("ok", "mean"), fidelity_recall=("recall_top", "mean"), fidelity_precision=("precision", "mean"),
+    api = df.groupby(["version", "model"])["ok"].mean().rename("api_ok")
+    df_ok = df[df["ok"]]                          # quality metrics over successful API calls only
+    summ = df_ok.groupby(["version", "model"]).agg(fidelity_recall=("recall_top", "mean"), fidelity_precision=("precision", "mean"),
                                                 causal_language_rate=("causal_flag", "mean"), probability_quoted=("prob_quoted", "mean"),
                                                 mean_latency_s=("latency_s", "mean"), mean_input_tokens=("input_tokens", "mean"),
-                                                mean_output_tokens=("output_tokens", "mean")).round(3).reset_index()
+                                                mean_output_tokens=("output_tokens", "mean")).round(3)
+    summ = summ.join(api).reset_index()
     summ.to_csv(os.path.join(RESULTS, "explanations_summary.csv"), index=False)
     print(summ.to_string(index=False))
 
@@ -59,4 +62,6 @@ if __name__ == "__main__":
     import argparse
     ap = argparse.ArgumentParser()
     ap.add_argument("--models", default=",".join(LLM_MODELS))
-    main(ap.parse_args().models.split(","))
+    ap.add_argument("--versions", default="1,2,3")
+    a = ap.parse_args()
+    main(a.models.split(","), tuple(int(v) for v in a.versions.split(",")))

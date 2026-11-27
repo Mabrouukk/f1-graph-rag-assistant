@@ -75,7 +75,11 @@ The sidebar shows the cache, and every answer shows the entities it used.
 
 {{INTENT_TABLE}}
 
-![Confusion matrices (rows = true intent; the last column "rephrase" = the classifier asked the user to rephrase).](figures/intent_cm_hybrid.png)
+![Confusion matrix – rule-based classifier (rows = true intent; last column "rephrase" = asked the user to rephrase).](figures/intent_cm_rule_based.png)
+
+![Confusion matrix – embedding-similarity classifier (bge-small, masked).](figures/intent_cm_embedding.png)
+
+![Confusion matrix – deployed hybrid.](figures/intent_cm_hybrid.png)
 
 {{INTENT_CM_NOTE}}
 
@@ -109,7 +113,7 @@ The few-shot variant adds three worked examples (a statistic, a head-to-head, an
 
 ## 5.2 Before and after: the improvement
 
-**Quota note.** Groq's free tier caps each model at 200,000 tokens per day. On the v2 run, 6 Qwen few-shot calls and 1 gpt-oss-20b few-shot call were refused for quota (API success rate 83% and 97%). Quality metrics are computed over the successful calls and the success rate is reported separately; re-running `eval_llm.py --version 2` later fills only the missing calls from the cache.
+**Quota note.** Groq's free tier caps each model at 200,000 tokens per day. On the v2 run, some Qwen and gpt-oss-20b few-shot calls were refused for quota (the API success rate is in the table). Quality metrics are computed over the successful calls and the success rate is reported separately; re-running `eval_llm.py --version 2` later fills only the missing calls from the cache.
 
 **Weakest metrics on the first run.** *Faithfulness* of the 7B model ({{ALLAM_FAITH_V1}} few-shot) and its *insufficient-context refusal* ({{ALLAM_REFUSAL_V1}}). Also, few-shot prompting *lowered* correctness for both gpt-oss models. The trace showed why. On the follow-up "And in 2020?" the larger models copied the last few-shot example ("…the fastest lap of the 2020 French Grand Prix") instead of reading the rows: the question was elliptical, and the last example they saw was a refusal about a fastest lap. A second issue: a two-driver comparison was treated as a follow-up and inherited a cached circuit, which appeared in the prompt.
 
@@ -126,7 +130,7 @@ The few-shot variant adds three worked examples (a statistic, a head-to-head, an
 
 **Result of the improvement.** For the three larger models the targeted failure is gone. No follow-up is answered with the few-shot example any more, and few-shot correctness rose (gpt-oss-20b 94.4% → 98.6%, gpt-oss-120b 94.4% → 95.8%) while faithfulness stayed at 100%. For the 7B model the change backfired. In few-shot mode, with the worked examples now placed right before the question, it copied their entities (Leclerc, Norris, Ricciardo) into unrelated answers, and its few-shot faithfulness fell to 25%. Even zero-shot it copied the name in rule 9's example (*"What about Norris?"*), so its zero-shot faithfulness fell from 94.4% to 55.6%.
 
-**Third iteration (prompt v3, deployed).** The concrete examples in the rules were replaced by placeholders (`"What about <driver>?"`), and the 7B model is prompted zero-shot. We re-ran it within the remaining daily quota:
+**Third iteration (prompt v3, deployed for the 7B model).** The concrete examples in the rules were replaced by placeholders (`"What about <driver>?"`), and the 7B model is prompted zero-shot. We re-ran it within the remaining daily quota:
 
 {{LLM_V3}}
 
@@ -134,7 +138,7 @@ v3 gives the 7B model its best correctness and full insufficient-context refusal
 
 ## 5.3 What the chat compares
 
-The chat view lets the user pick any two of the four models. Both answers appear side by side, each labelled with its model id, for the same question and the same rows. The written evaluation above covers all four. Following the evaluation, the app sends the few-shot v2 prompt to the larger models and the **zero-shot** prompt to `allam-2-7b`: in few-shot mode the 7B model copies entities from the worked examples ("Red Bull's driver Lando Norris"). The turn log records the exact prompt sent to each model. Without an API key, or when a call fails, both columns say "API connection error" and show the facts read directly from the rows.
+The chat view lets the user pick any two of the four models. Both answers appear side by side, each labelled with its model id, for the same question and the same rows. The written evaluation above covers all four. Following the evaluation, the app sends exactly the evaluated prompts: few-shot **v2** to the three larger models and zero-shot **v3** to `allam-2-7b` (`PROMPT_VERSION`, `ZERO_SHOT_MODELS` in `f1assist/config.py`): in few-shot mode the 7B model copies entities from the worked examples ("Red Bull's driver Lando Norris"). The turn log records the exact prompt sent to each model. Without an API key, or when a call fails, both columns say "API connection error" and show the facts read directly from the rows.
 
 ## 5.4 Qualitative sheet
 
@@ -153,7 +157,9 @@ Pre-filled values have three sources:
 
 * **you** – from the message or edited;
 * **data** – the real pre-race row of the Milestone 1 modeling table or, for a pair not in it, form recomputed from races strictly before the race and standings after the previous round;
-* **default** – the training median, shown in grey.
+* **default** – the training median.
+
+Every value the user did not supply (*data* and *default*) is shown in **grey**, with a `[data]` / `[default]` tag, until the user edits it.
 
 Each of the 17 editable features has a type, unit, help text and a valid range justified from the 1994–2024 data. Examples: grid 1–27 (26 starters + a pit-lane slot); gap to pole 0–46 % (observed maximum 45.6 %, 99 % below 12.4 %); career starts 0–401 (Alonso's maximum); wins before the race 0–18. Cross-field checks apply: grid ≤ starters, pole ⇒ 0 % gap, 0 starts ⇔ debut, round 1 ⇒ no points. Checkboxes mark the cases where Milestone 1 *deliberately* used missing values (debut, team's first race, round 1). Missing or out-of-range input is refused with a message per field, and no probability is returned. The derived features (`front_row`, `grid_vs_quali`) are computed as in Milestone 1. Standings and rolling form are not in the graph schema, so they come from the Milestone 1 CSV tables with the Milestone 1 leakage rules; the graph is not extended.
 
@@ -172,7 +178,7 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 
 {{EXPLAIN_TABLE}}
 
-![Explanation fidelity and causal-language flags per model (v1 = first prompt, v2 = plain-language prompt).](figures/explanation_fidelity.png)
+![Explanation fidelity and causal-language flags per model (v1 = first prompt, v2 = plain language, v3 = placeholders; v3 only where quota allowed).](figures/explanation_fidelity.png)
 
 {{EXPLAIN_NOTES}}
 
@@ -202,7 +208,7 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 * The rule patterns and the embedding examples are hand-written. Questions far from both are sent back for rephrasing; there is no learned paraphrase model.
 * The cache keeps one value per slot. "Compare him with Perez" works, but multi-entity references such as "both of them" do not.
 * Answer metrics are string-based. They can miss a correct answer that paraphrases a number ("a dozen") and do not judge the wording; the qualitative sheet covers fluency.
-* The 7B model hallucinates under few-shot prompts even after the improvement, so it is prompted zero-shot. Free-tier rate limits make latency vary (we report the median as well) and capped the v2 run (7 of 288 calls refused).
+* The 7B model hallucinates under few-shot prompts even after the improvement, so it is prompted zero-shot. Free-tier rate limits make latency vary (we report the median as well). The daily token cap left 12 of the v2 calls (Qwen and gpt-oss-20b few-shot) and the v3 explanations of those two models unrun; `eval_llm.py --version 2` and `eval_explanations.py` fill them from the cache once the quota resets.
 * The podium model is the Milestone 1 logistic regression: it cannot see weather, safety cars or crashes, and for sparse inputs its answer reflects what "missing" meant in training. Explanations describe what the model relies on, not why drivers reach the podium.
 
 # Appendix – reproduction

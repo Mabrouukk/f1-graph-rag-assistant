@@ -261,15 +261,15 @@ def prediction_view():
         ss.pred_result = None
     source = ss.get("sources", {})
     info = ss.get("pred_info", {})
-    st.caption(f"Pre-fill: {info.get('mode', '—')}.  Legend: **black** = from your message or edited by you / computed from races "
-               "before this one · <span style='color:#9aa0a6'>**grey**</span> = default value (training median), please check.",
-               unsafe_allow_html=True)
+    st.caption(f"Pre-fill: {info.get('mode', '—')}.  Legend: **black** = supplied by you (in your message or edited here) · "
+               "<span style='color:#9aa0a6'>**grey**</span> = not supplied by you: `[data]` computed from races before this one, "
+               "`[default]` training median – please check before predicting.", unsafe_allow_html=True)
 
     # grey styling for default-valued, unedited fields
     css = []
     for s in SPECS:
         key = f"f_{s.name}"
-        if source.get(s.name) == "default" and ss.get(key) == ss.get("prefilled", {}).get(s.name):
+        if source.get(s.name) in ("default", "data") and ss.get(key) == ss.get("prefilled", {}).get(s.name):
             css.append(f".st-key-{key} input {{ color: #9aa0a6 !important; }} .st-key-{key} label p {{ color: #9aa0a6 !important; }}")
     st.markdown(f"<style>{''.join(css)}</style>", unsafe_allow_html=True)
 

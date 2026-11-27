@@ -16,3 +16,4 @@ python-dotenv
 sentence-transformers
 torch
 pytest
+tabulate

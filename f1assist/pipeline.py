@@ -16,7 +16,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 
 from . import entities as E
-from .config import DEFAULT_MODEL_A, DEFAULT_MODEL_B, LOG_DIR, ZERO_SHOT_MODELS
+from .config import DEFAULT_MODEL_A, DEFAULT_MODEL_B, DEFAULT_PROMPT_VERSION, LOG_DIR, PROMPT_VERSION, ZERO_SHOT_MODELS
 from .intents import INTENTS, classify, is_followup, rule_scores
 from .kg import get_kg
 from .llm import API_ERROR, build_messages, chat, fallback_text
@@ -216,7 +216,7 @@ def log_turn(record: dict):
 
 # ----------------------------------------------------------------------------- main entry point
 def handle(message: str, session: Session, models=(DEFAULT_MODEL_A, DEFAULT_MODEL_B), classifier: str | None = None,
-           few_shot: bool = True, prompt_version: int = 3, call_llm: bool = True) -> Turn:
+           few_shot: bool = True, prompt_version: int | None = None, call_llm: bool = True) -> Turn:
     t0 = time.time()
     message = message.strip()
     ex = E.extract(message)
@@ -429,8 +429,9 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
     prev = session.last_question if (followup and session.last_question and session.last_question != message) else None
     def prompt_for(model_id):
         fs = few_shot and model_id not in ZERO_SHOT_MODELS
+        version = prompt_version or PROMPT_VERSION.get(model_id, DEFAULT_PROMPT_VERSION)
         return build_messages(message, intent, INTENTS[intent], ent_txt, tpl.name, tpl.description, tpl.scope, rows,
-                              few_shot=fs, version=prompt_version, previous_question=prev)
+                              few_shot=fs, version=version, previous_question=prev)
     session.last_question = message
     prompts = {m: prompt_for(m) for m in models}     # allam-2-7b may get the zero-shot prompt: log each one
     trace["prompt"] = prompts[models[0]]

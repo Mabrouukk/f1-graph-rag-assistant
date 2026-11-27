@@ -46,8 +46,9 @@ def main():
                            (axes[1], "causal_language_rate", "Explanations flagged for causal wording")]:
         for i, v in enumerate(sorted(ex["version"].unique())):
             d = ex[ex["version"] == v]
-            vals = [float(d.loc[d["model"] == m, col].iloc[0]) for m in models]
-            ax.bar(x + (i - 0.5) * 0.35, vals, width=0.33, color=C[i], label=f"prompt v{v}")
+            vals = [float(d.loc[d["model"] == m, col].iloc[0]) if (d["model"] == m).any() else np.nan for m in models]
+            n = len(ex["version"].unique())
+            ax.bar(x + (i - (n - 1) / 2) * (0.8 / n), vals, width=0.78 / n, color=C[i], label=f"prompt v{v}")
         ax.set_xticks(x)
         ax.set_xticklabels([SHORT[m] for m in models], fontsize=9)
         ax.set_title(title, fontsize=11)

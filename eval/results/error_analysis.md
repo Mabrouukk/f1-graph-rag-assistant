@@ -1,11 +1,11 @@
 # Error analysis
 
-## 1. Pipeline stages on the QA test set (deployed system)
+## Pipeline stages on the QA test set (deployed system)
 
 44 conversations; correct up to retrieval: 100.0%.
 No intent, entity or query failure remains on the 44 conversations (ambiguous names, follow-ups, out-of-scope and empty results included).
 
-## 2. Intent stage on the 66-question intent set
+## Intent stage on the 66-question intent set
 
 **rule-based** – 11 errors: "On average where did Jenson Button finish at Interlagos?" (driver_performance → circuit_facts); "How many championship races has Spa-Francorchamps staged?" (circuit_facts → season_history); "In what year did Baku first appear on the calendar?" (circuit_facts → season_history); "Who climbed the most places during the 2023 Miami Grand Prix?" (qualifying_grid → race_facts); "How many different drivers took part in the 2017 season?" (season_history → rephrase); "Who moved to a new team between 2022 and 2023?" (season_history → rephrase)
 
@@ -13,7 +13,7 @@ No intent, entity or query failure remains on the 44 conversations (ambiguous na
 
 **hybrid (deployed)** – 1 errors: "Which constructors did Sergio Perez race for?" (driver_profile → rephrase)
 
-## 3. LLM stage (same rows for every model)
+## LLM stage (same rows for every model)
 
 ### Prompt v1: failures per model (out of 36 answers per style)
 
@@ -28,18 +28,24 @@ No intent, entity or query failure remains on the 44 conversations (ambiguous na
 | zero    | openai/gpt-oss-20b  |               0 |         1 |
 | zero    | qwen/qwen3.8-27b    |               0 |         3 |
 
-### Prompt v2: failures per model (out of 36 answers per style)
+### Prompt v2: failures per model (out of 36 answers per style; 6 calls refused for quota are excluded)
 
 | style   | model               |   hallucination |   misread |
 |:--------|:--------------------|----------------:|----------:|
 | few     | allam-2-7b          |              27 |         5 |
 | few     | openai/gpt-oss-120b |               0 |         3 |
-| few     | openai/gpt-oss-20b  |               1 |         1 |
-| few     | qwen/qwen3.8-27b    |               6 |         4 |
+| few     | openai/gpt-oss-20b  |               0 |         1 |
+| few     | qwen/qwen3.8-27b    |               0 |         5 |
 | zero    | allam-2-7b          |              16 |         2 |
 | zero    | openai/gpt-oss-120b |               0 |         2 |
 | zero    | openai/gpt-oss-20b  |               0 |         2 |
 | zero    | qwen/qwen3.8-27b    |               0 |         3 |
+
+### Prompt v3: failures per model (out of 36 answers per style)
+
+| style   | model      |   hallucination |
+|:--------|:-----------|----------------:|
+| zero    | allam-2-7b |              11 |
 
 ### Examples (prompt v1)
 

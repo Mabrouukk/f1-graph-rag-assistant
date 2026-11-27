@@ -31,7 +31,7 @@ HISTORY = """### Failures found during development and fixed (with the fix)
 
 def main():
     st = pd.read_csv(os.path.join(RESULTS, "qa_pipeline_stages.csv"))
-    out = ["# Error analysis", "", "## 1. Pipeline stages on the QA test set (deployed system)", ""]
+    out = ["# Error analysis", "", "## Pipeline stages on the QA test set (deployed system)", ""]
     out.append(f"{len(st)} conversations; correct up to retrieval: {st['stage_ok'].mean():.1%}.")
     bad = st[~st["stage_ok"]]
     if len(bad):
@@ -43,25 +43,27 @@ def main():
     ip = os.path.join(RESULTS, "intent_predictions.csv")
     if os.path.exists(ip):
         p = pd.read_csv(ip)
-        out += ["", "## 2. Intent stage on the 66-question intent set", ""]
+        out += ["", "## Intent stage on the 66-question intent set", ""]
         for col in ["rule-based", "embedding (bge-small, masked)", "hybrid (deployed)"]:
             wrong = p[p[col] != p["true"]]
             out.append(f"**{col}** – {len(wrong)} errors: " + "; ".join(f"\"{q}\" ({t} → {g})" for q, t, g in
                                                                      wrong[["question", "true", col]].head(6).itertuples(index=False)))
             out.append("")
-    out += ["## 3. LLM stage (same rows for every model)", ""]
+    out += ["## LLM stage (same rows for every model)", ""]
     rows = []
-    for v in (1, 2):
+    for v in (1, 2, 3):
         fp = os.path.join(RESULTS, f"llm_answers_v{v}.csv")
         if not os.path.exists(fp):
             continue
         a = pd.read_csv(fp)
+        n_quota = int((~a["ok"]).sum())
+        a = a[a["ok"]].copy()                     # quota-refused API calls are not model failures
         a["stage"] = ""
         a.loc[~a["faithful"], "stage"] = "hallucination"
         a.loc[a["faithful"] & (a["correctness"] < 1), "stage"] = "misread"
         g = a[a["stage"] != ""].groupby(["style", "model", "stage"]).size().unstack(fill_value=0)
         rows.append((v, a, g))
-        out.append(f"### Prompt v{v}: failures per model (out of 36 answers per style)")
+        out.append(f"### Prompt v{v}: failures per model (out of 36 answers per style" + (f"; {n_quota} calls refused for quota are excluded)" if n_quota else ")"))
         out.append("")
         out.append(g.reset_index().to_markdown(index=False))
         out.append("")

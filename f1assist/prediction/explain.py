@@ -137,7 +137,9 @@ def fallback_explanation(row, pred, shap) -> str:
 
 
 def explain(driver_id: int, race: dict | None, constructor_id: int | None, row: dict, model_id: str, call_llm: bool = True,
-            with_lime: bool = True, version: int = 3):
+            with_lime: bool = True, version: int | None = None):
+    from ..config import EXPLAIN_PROMPT_VERSION
+    version = version or EXPLAIN_PROMPT_VERSION.get(model_id, 3)
     pred = M.predict(row)
     shap = M.shap_local(row)
     facts = graph_facts(driver_id, race, constructor_id)
