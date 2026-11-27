@@ -1,0 +1,6 @@
+model,n,fluency,rater1,rater2,exact_agreement,within_one,causal_rate
+allam-2-7b,36,2.042,2.056,2.028,0.972,1.0,0.0
+openai/gpt-oss-120b,36,4.583,4.583,4.583,1.0,1.0,0.0
+openai/gpt-oss-20b,35,4.529,4.543,4.514,0.971,1.0,0.0
+pipeline refusal (no LLM call),4,4.0,4.0,4.0,1.0,1.0,0.0
+qwen/qwen3.8-27b,30,4.867,4.867,4.867,1.0,1.0,0.0

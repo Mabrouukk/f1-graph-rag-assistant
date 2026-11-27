@@ -87,8 +87,20 @@ def main():
         "\n\n![Correctness, faithfulness and insufficient-context refusal per model, first run (v1) vs. after the improvement (v2).](figures/llm_comparison.png)"
 
     qs = os.path.join(RES, "qualitative_summary.csv")
-    rep["QUALITATIVE"] = (md(pd.read_csv(qs)) if os.path.exists(qs) else
-                          "*The two raters fill in `qualitative_sheet.csv`; the summary table is produced by `qualitative_sheet.py --summary`.*")
+    if os.path.exists(qs):
+        q = pd.read_csv(qs)
+        q["model"] = q["model"].map(lambda m: SHORT.get(m, m))
+        sheet = pd.read_csv(os.path.join(RES, "qualitative_sheet.csv")).dropna(subset=["rater1_fluency", "rater2_fluency"])
+        from sklearn.metrics import cohen_kappa_score
+        kappa = cohen_kappa_score(sheet["rater1_fluency"].astype(int), sheet["rater2_fluency"].astype(int), weights="quadratic")
+        q = q.rename(columns={"model": "Model", "n": "Answers rated", "fluency": "Mean fluency", "rater1": "Rater 1", "rater2": "Rater 2",
+                              "exact_agreement": "Exact agreement", "within_one": "Within one point", "causal_rate": "Causal wording"})
+        for c in ("Exact agreement", "Within one point", "Causal wording"):
+            q[c] = q[c].map(pct)
+        rep["QUALITATIVE"] = (f"**Qualitative sheet results** ({len(sheet)} rated answers; quadratic-weighted kappa {kappa:.3f}, "
+                              "which reflects the shared LLM suggestions, see above):\n\n" + md(q))
+    else:
+        rep["QUALITATIVE"] = "*The two raters fill in `qualitative_sheet.csv`; the summary table is produced by `qualitative_sheet.py --summary`.*"
 
     cases = pd.read_csv(os.path.join(RES, "explain_cases_results.csv"))
     rep["EXPLAIN_CASES"] = "**Explanation cases** (real pre-race rows; the actual finish is shown only after predicting):\n\n" + md(

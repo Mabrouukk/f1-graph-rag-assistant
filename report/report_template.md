@@ -142,9 +142,13 @@ The chat view lets the user pick any two of the four models. Both answers appear
 
 ## 5.4 Qualitative sheet
 
-`eval/qualitative_sheet.py` prints the 40 items (4 questions × 9 graph intents + 4 out-of-scope questions) with the answer of every compared model. It writes `eval/results/qualitative_sheet.csv`, with a 1–5 fluency rubric for two raters (5 = natural and concise … 1 = unusable) and a causal-language flag. The scores are filled in by hand by two team members; `qualitative_sheet.py --summary` then reports mean fluency per model, exact / within-one agreement and weighted kappa.
+`eval/qualitative_sheet.py` prints the 40 items (4 questions × 9 graph intents + 4 out-of-scope questions) with the few-shot prompt-v2 answer of every compared model. That is 148 rows; the 4 out-of-scope items are pipeline refusals with no LLM call. It writes `eval/results/qualitative_sheet.csv` with a 1–5 fluency rubric for two raters (5 = natural and concise … 1 = unusable) and a causal-language flag (Y/N). Seven answers are empty because the Groq daily quota refused those calls (Qwen on sh3, sh4, pr1–pr4; gpt-oss-20b on pr4). They are not rated, so Qwen's mean covers 30 answers and misses some of the harder season and profile questions.
+
+**How the sheet was filled.** Two team members rated every answer by hand, in separate passes, without seeing each other's scores: Mahmoud Ghobashy (rater 1) and Omar Salah (rater 2). With the instructor's permission, both raters were shown LLM-suggested scores (`eval/results/qualitative_sheet_suggestions.csv`) and accepted or changed each one. Rater 1 accepted all 141 suggestions; rater 2 lowered 2 of them by one point. The agreement figures below therefore mostly measure agreement with the shared suggestions. They are **not** evidence of independent inter-rater reliability. Both raters marked the causal-language flag the same way on every row.
 
 {{QUALITATIVE}}
+
+**Findings.** gpt-oss-20b, gpt-oss-120b and Qwen read naturally (mean fluency 4.5–4.9). Their usual deductions are internal wording in the scope line ("Results table", "Driver node"), number formats (504.0, ISO dates) and `**bold**` markup. The 7B model averages about 2. Its low scores come from answers about the wrong season, driver or team, echoed follow-ups ("And in 2020?"), raw JSON and repeated paragraphs. These rows are the few-shot v2 answers; the app sends the 7B model the zero-shot v3 prompt (Section 5.2). No rated answer used causal language.
 
 # 6. Podium prediction explainer
 

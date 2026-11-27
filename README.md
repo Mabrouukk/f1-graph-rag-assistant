@@ -126,11 +126,12 @@ LLM calls are cached in `eval/results/llm_cache.jsonl`, so re-running the script
 | Grounded answers, 36 answerable items × 4 models | gpt-oss-20b, gpt-oss-120b, Qwen 27B: **faithfulness 100%**, correctness 92–99%, say "not in the data" for 4/4 insufficient-context questions; ALLaM-7B is the least faithful (69% with the deployed prompt v3, zero-shot) |
 | Zero- vs few-shot | v1 few-shot hurt the gpt-oss models (copied an example on follow-ups); the v2 fixes made few-shot the best setting for them (gpt-oss-20b 98.6%); the 7B model copies example entities, so it is prompted zero-shot |
 | Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; v2 plain-language prompt is shorter and more precise but names fewer contributors |
+| Qualitative sheet, 40 questions, 141 rated answers, 2 raters | mean fluency: Qwen 4.87 · gpt-oss-120b 4.58 · gpt-oss-20b 4.53 · refusals 4.00 · ALLaM-7B 2.04; no causal wording (see the note below on the LLM-suggested scores) |
 | Podium model (loaded from file) | identical to Milestone 1: test PR-AUC 0.726, ROC-AUC 0.937, F1 0.665, threshold 0.217 |
 
-Result files: `eval/results/` (`intent_summary.json`, `qa_pipeline_stages.csv`, `llm_summary_v1/v2/v3.csv`, `llm_answers_*.csv`, `explanations*.csv`, `error_analysis.md`, `qualitative_sheet.csv`).
+Result files: `eval/results/` (`intent_summary.json`, `qa_pipeline_stages.csv`, `llm_summary_v1/v2/v3.csv`, `llm_answers_*.csv`, `explanations*.csv`, `error_analysis.md`, `qualitative_sheet.csv`, `qualitative_summary.csv`).
 
-**Still to do by hand:** two team members fill `rater1_fluency`, `rater2_fluency` (1–5) and `causal_language` (Y/N) in `eval/results/qualitative_sheet.csv`, then run `python eval/qualitative_sheet.py --summary` and `python report/build_report.py`.
+**Qualitative sheet:** two team members (Mahmoud Ghobashy, Omar Salah) rated the 141 non-empty answers in `eval/results/qualitative_sheet.csv` in separate passes. With the instructor's permission, both were shown LLM-suggested scores (`qualitative_sheet_suggestions.csv`) and accepted or changed them, so the agreement figures (kappa 0.996) mostly reflect the shared suggestions, not independent inter-rater reliability. Summary: `eval/results/qualitative_summary.csv`.
 
 
 ## Repository layout
