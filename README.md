@@ -106,15 +106,32 @@ python eval_intents.py                 # Part 1: rule-based vs embedding vs hybr
 python eval_qa.py                      # Part 2: QA test set through the pipeline, stage-level error analysis
 python eval_llm.py --version 1         # Part 3: 4 models x zero/few-shot, first prompt
 python eval_llm.py --version 2         # Part 3: after the improvement
+python eval_llm.py --version 3 --styles zero --models allam-2-7b   # deployed prompt v3 for the 7B model
 python eval_explanations.py            # explanation fidelity, causal-language flag (7 driver-race cases)
 python qualitative_sheet.py            # prints the 40 items and writes the sheet for two raters
 python qualitative_sheet.py --summary  # after the raters filled it in
 python make_tables.py                  # question-type table for the report
+python error_analysis.py && python plot_results.py
+python ../report/build_report.py       # fills report_template.md -> report.md + Milestone3_Report.pdf
 ```
 
 LLM calls are cached in `eval/results/llm_cache.jsonl`, so re-running the scripts gives the same numbers without new API calls.
 
-RESULTS_PLACEHOLDER
+## Results (details and discussion in the report)
+
+| What | Result |
+|---|---|
+| Intent classification, 66 labelled questions | rule-based 83.3% · embedding 81.8% (100% when it answers, 18% asks to rephrase) · **hybrid (deployed) 98.5%** |
+| QA pipeline, 44 conversations (follow-ups, ambiguous names, out-of-scope, empty results) | intent + entities + template + rows correct in **100%** |
+| Grounded answers, 36 answerable items × 4 models | gpt-oss-20b, gpt-oss-120b, Qwen 27B: **faithfulness 100%**, correctness 93–99%, say "not in the data" for 4/4 insufficient-context questions; ALLaM-7B is the least faithful (69% with the deployed prompt v3, zero-shot) |
+| Zero- vs few-shot | v1 few-shot hurt the gpt-oss models (copied an example on follow-ups); the v2 fixes made few-shot the best setting for them (gpt-oss-20b 98.6%); the 7B model copies example entities, so it is prompted zero-shot |
+| Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; v2 plain-language prompt is shorter and more precise but names fewer contributors |
+| Podium model (loaded from file) | identical to Milestone 1: test PR-AUC 0.726, ROC-AUC 0.937, F1 0.665, threshold 0.217 |
+
+Result files: `eval/results/` (`intent_summary.json`, `qa_pipeline_stages.csv`, `llm_summary_v1/v2/v3.csv`, `llm_answers_*.csv`, `explanations*.csv`, `error_analysis.md`, `qualitative_sheet.csv`).
+
+**Still to do by hand:** two team members fill `rater1_fluency`, `rater2_fluency` (1–5) and `causal_language` (Y/N) in `eval/results/qualitative_sheet.csv`, then run `python eval/qualitative_sheet.py --summary` and `python report/build_report.py`.
+
 
 ## Repository layout
 

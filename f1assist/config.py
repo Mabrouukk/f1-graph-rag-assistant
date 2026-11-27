@@ -21,6 +21,9 @@ LLM_MODELS = {
     "qwen/qwen3.8-27b": {"family": "Alibaba Qwen", "size": "27B"},
     "allam-2-7b": {"family": "SDAIA ALLaM", "size": "7B"},
 }
+# Evaluation (eval/results/llm_summary_v*.csv): the 7B model copies entities from few-shot examples, so it is
+# always prompted zero-shot; the larger models use the few-shot prompt.
+ZERO_SHOT_MODELS = {"allam-2-7b"}
 DEFAULT_MODEL_A = "openai/gpt-oss-20b"
 DEFAULT_MODEL_B = "qwen/qwen3.8-27b"
 

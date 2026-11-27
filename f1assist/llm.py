@@ -32,6 +32,9 @@ TASK_RULES_V2 = TASK_RULES + """
 8. Never turn a figure into another unit or a percentage unless that exact value is in the results.
 9. A short follow-up question ("And in 2020?", "What about Norris?") is about the extracted entities above: answer it from the retrieved results."""
 
+# v3 (deployed): the 7B model copied "Norris" from the example in rule 9 into unrelated answers -> placeholders only
+TASK_RULES_V3 = TASK_RULES_V2.replace('("And in 2020?", "What about Norris?")', '("And in <year>?", "What about <driver>?")')
+
 FEW_SHOT = [
     {"question": "How many podiums did Leclerc get in 2022?", "intent": "driver_performance",
      "entities": "driver = Charles Leclerc; season = 2022", "template": "driver_stats",
@@ -86,7 +89,7 @@ def context_block(question, intent, intent_desc, entities_text, template, templa
 
 def build_messages(question, intent, intent_desc, entities_text, template, template_desc, scope, rows,
                    few_shot: bool = False, version: int = 1, previous_question: str | None = None) -> list[dict]:
-    rules = TASK_RULES_V2 if version >= 2 else TASK_RULES
+    rules = {1: TASK_RULES, 2: TASK_RULES_V2}.get(version, TASK_RULES_V3)
     msgs = [{"role": "system", "content": PERSONA}]
     if version < 2:
         previous_question = None

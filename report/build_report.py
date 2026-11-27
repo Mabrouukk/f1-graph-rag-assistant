@@ -69,6 +69,8 @@ def main():
     v1, v2 = pd.read_csv(os.path.join(RES, "llm_summary_v1.csv")), pd.read_csv(os.path.join(RES, "llm_summary_v2.csv"))
     rep["LLM_V1"] = md(llm_table(os.path.join(RES, "llm_summary_v1.csv")))
     rep["LLM_V2"] = "**Second run (prompt v2), same 36 contexts:**\n\n" + md(llm_table(os.path.join(RES, "llm_summary_v2.csv")))
+    v3p = os.path.join(RES, "llm_summary_v3.csv")
+    rep["LLM_V3"] = md(llm_table(v3p)) if os.path.exists(v3p) else "*(not run)*"
     a1 = v1[(v1["model"] == "allam-2-7b") & (v1["style"] == "few")].iloc[0]
     rep["ALLAM_FAITH_V1"], rep["ALLAM_REFUSAL_V1"] = pct(a1["faithfulness"]), pct(a1["insufficient_context_refusal"])
     rows = []

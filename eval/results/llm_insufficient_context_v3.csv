@@ -1,0 +1,13 @@
+item,model,style,version,ok,refused,answer,latency_s,input_tokens,output_tokens
+ic1,allam-2-7b,zero,3,True,True,"In the 2021 Abu Dhabi Grand Prix, Verstappen finished first, with a grid position of 1. His fastest pit stop is not mentioned in the provided results. The knowledge graph does not contain information about pit stops for this race. Scope: The figures cover Verstappen's finish position, points, and grid position in the 2021 Abu Dhabi Grand Prix, but do not include information about pit stops.",4.479654788970947,788,100
+ic2,allam-2-7b,zero,3,True,True,"In the 2020 season, Lewis Hamilton led the most laps during the race. He led for a total of 3,092 laps. 
+
+Scope: The figures cover Lewis Hamilton's performance in the 2020 Formula 1 season, including wins, podiums, points, average finish position, and the number of laps led. They do not include sprint races or any other driver's performance in the 2020 season.",12.945379734039307,687,106
+ic3,allam-2-7b,zero,3,True,True,"In 2019, Ferrari's budget was not explicitly mentioned in the provided results. However, we can provide information on their performance during that season:
+
+Ferrari had 3 wins, 19 podiums, and a total of 504 points in the 2019 season. Their reliability was 85.7%, with 36 classified finishes and 6 DNFs.
+
+Scope: The figures cover Ferrari's performance in the 2019 season, including wins, podiums, points, reliability, classified finishes, and DNFs. The budget is not included.",0.5600359439849854,665,142
+ic4,allam-2-7b,zero,3,True,True,"The winner of the 2021 British Grand Prix is Lewis Hamilton, driving for Mercedes. His position in the results is 1st, with 25 points. Charles Leclerc from Ferrari secured the 3rd place, earning 15 points. The race took place on July 18th, 2021, at Silverstone Circuit.
+
+Scope: The figures provided cover the positions, points, and constructor of the top three finishers in the 2021 British Grand Prix. The data does not include the full results table or specific driver names.",13.368802070617676,764,128

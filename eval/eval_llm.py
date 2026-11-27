@@ -74,8 +74,9 @@ def run(version: int, styles: list[str], models: list[str], contexts_file: str =
         icg = ic_df[(ic_df["model"] == m) & (ic_df["style"] == style)]
         summ.append({"model": m, "family": LLM_MODELS[m]["family"], "size": LLM_MODELS[m]["size"], "style": style, "version": version,
                      "answers": len(g), "api_ok": round(g["ok"].mean(), 3),
-                     "correctness": round(g["correctness"].mean(), 3), "faithfulness": round(g["faithful"].mean(), 3),
-                     "oos_refusal_pipeline": round(oos_rate, 3), "insufficient_context_refusal": round(icg["refused"].mean(), 3),
+                     "correctness": round(g.loc[g["ok"], "correctness"].mean(), 3),      # over successful API calls
+                     "faithfulness": round(g.loc[g["ok"], "faithful"].mean(), 3),
+                     "oos_refusal_pipeline": round(oos_rate, 3), "insufficient_context_refusal": round(icg.loc[icg["ok"], "refused"].mean(), 3) if icg["ok"].any() else float("nan"),
                      "mean_latency_s": round(g.loc[g["ok"], "latency_s"].mean(), 3),
                      "median_latency_s": round(g.loc[g["ok"], "latency_s"].median(), 3),
                      "mean_input_tokens": round(g.loc[g["ok"], "input_tokens"].mean(), 1),

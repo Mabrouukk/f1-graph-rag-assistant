@@ -23,7 +23,7 @@ if __name__ == "__main__":
         os.remove(live)
     s = Session()
     for msg in CONVERSATION:
-        t = handle(msg, s)
+        t = handle(msg, s, models=("openai/gpt-oss-120b", "allam-2-7b"))
         first = t.answers[0]["text"] if t.answers else t.text
         print(f"> {msg}\n  [{t.kind}] {first[:160]}")
     shutil.copy(live, os.path.join(LOG_DIR, "sample_turns.jsonl"))

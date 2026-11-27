@@ -59,10 +59,13 @@ TASK = """Explain this prediction to a non-technical Formula 1 fan in 4 to 6 sen
 
 
 TASK_V2 = TASK + """
-6. Use plain racing language for features, never the technical feature names. Patterns (fill in the real values from
-   the context, never copy these placeholders): "starting <N>th on the grid", "his recent podium record",
-   "how the team has finished lately", "his place in the championship".
+6. Use plain racing language for features, never the technical feature names: e.g. "starting third on the grid",
+   "his recent podium record", "how the team has finished lately", "his place in the championship".
 7. Put the explanation in this order: the probability, what pushed it up, what pushed it down, then one sentence of background facts."""
+
+# v3 (deployed, post-evaluation fix): ALLaM-7B copied the v2 example "starting third on the grid" for a driver starting
+# 17th, so the concrete examples are replaced by placeholders.
+TASK_V3 = TASK_V2.replace('e.g. "starting third on the grid",', 'patterns (fill in the real values, never copy\n   these placeholders): "starting <N>th on the grid",')
 
 
 def _fmt(name, value):
@@ -121,7 +124,7 @@ def build_messages(driver: str, race_label: str, row: dict, pred: dict, shap: di
            f"Global SHAP importance found in Milestone 1 (300 test rows):\n{glob}\n"
            f"Pre-race facts from the knowledge graph (races strictly before this race):\n{fact_lines}")
     return [{"role": "system", "content": PERSONA},
-            {"role": "user", "content": ctx + "\n\n### Task\n" + (TASK_V2 if version >= 2 else TASK)}]
+            {"role": "user", "content": ctx + "\n\n### Task\n" + {1: TASK, 2: TASK_V2}.get(version, TASK_V3)}]
 
 
 def fallback_explanation(row, pred, shap) -> str:
@@ -134,7 +137,7 @@ def fallback_explanation(row, pred, shap) -> str:
 
 
 def explain(driver_id: int, race: dict | None, constructor_id: int | None, row: dict, model_id: str, call_llm: bool = True,
-            with_lime: bool = True, version: int = 2):
+            with_lime: bool = True, version: int = 3):
     pred = M.predict(row)
     shap = M.shap_local(row)
     facts = graph_facts(driver_id, race, constructor_id)

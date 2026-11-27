@@ -222,6 +222,9 @@ def cached_chat(model, messages, max_tokens=400, tag=""):
     cache = _load_cache()
     if key in cache and cache[key]["ok"]:
         return cache[key]
+    if os.getenv("EVAL_CACHE_ONLY") == "1":       # replay only (e.g. when the daily API quota is exhausted)
+        return cache.get(key) or {"key": key, "model": model, "tag": tag, "ok": False, "text": "", "latency_s": 0.0,
+                                  "input_tokens": 0, "output_tokens": 0, "error": "not in cache"}
     res = chat(model, messages, max_tokens=max_tokens, retries=6)
     rec = {"key": key, "model": model, "tag": tag, "ok": res.ok, "text": res.text, "latency_s": res.latency_s,
            "input_tokens": res.input_tokens, "output_tokens": res.output_tokens, "error": res.error}

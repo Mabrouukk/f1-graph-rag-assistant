@@ -109,9 +109,11 @@ The few-shot variant adds three worked examples (a statistic, a head-to-head, an
 
 ## 5.2 Before and after: the improvement
 
+**Quota note.** Groq's free tier caps each model at 200,000 tokens per day. On the v2 run, 6 Qwen few-shot calls and 1 gpt-oss-20b few-shot call were refused for quota (API success rate 83% and 97%). Quality metrics are computed over the successful calls and the success rate is reported separately; re-running `eval_llm.py --version 2` later fills only the missing calls from the cache.
+
 **Weakest metrics on the first run.** *Faithfulness* of the 7B model ({{ALLAM_FAITH_V1}} few-shot) and its *insufficient-context refusal* ({{ALLAM_REFUSAL_V1}}). Also, few-shot prompting *lowered* correctness for both gpt-oss models. The trace showed why. On the follow-up "And in 2020?" the larger models copied the last few-shot example ("…the fastest lap of the 2020 French Grand Prix") instead of reading the rows: the question was elliptical, and the last example they saw was a refusal about a fastest lap. A second issue: a two-driver comparison was treated as a follow-up and inherited a cached circuit, which appeared in the prompt.
 
-**Changes (prompt v2, the deployed prompt):**
+**Changes (prompt v2):**
 
 1. Follow-ups get a deterministic **standalone rewrite**. The previous question is masked, its time phrase removed and the current entities attached: *"how many wins did DRIVER have at CIRCUIT? (for: driver = Lewis Hamilton; circuit = Silverstone Circuit; season = 2020)"*.
 2. The "insufficient context" example moves to the first few-shot position.
@@ -122,9 +124,17 @@ The few-shot variant adds three worked examples (a statistic, a head-to-head, an
 
 {{BEFORE_AFTER}}
 
+**Result of the improvement.** For the three larger models the targeted failure is gone. No follow-up is answered with the few-shot example any more, and few-shot correctness rose (gpt-oss-20b 94.4% → 98.6%, gpt-oss-120b 94.4% → 95.8%) while faithfulness stayed at 100%. For the 7B model the change backfired. In few-shot mode, with the worked examples now placed right before the question, it copied their entities (Leclerc, Norris, Ricciardo) into unrelated answers, and its few-shot faithfulness fell to 25%. Even zero-shot it copied the name in rule 9's example (*"What about Norris?"*), so its zero-shot faithfulness fell from 94.4% to 55.6%.
+
+**Third iteration (prompt v3, deployed).** The concrete examples in the rules were replaced by placeholders (`"What about <driver>?"`), and the 7B model is prompted zero-shot. We re-ran it within the remaining daily quota:
+
+{{LLM_V3}}
+
+v3 gives the 7B model its best correctness and full insufficient-context refusal. Its faithfulness (69%) is still the lowest of the four models; the remaining failures are genuine invented numbers (e.g. a lap time of 1:24.971, a made-up team move). The app's default models are therefore gpt-oss-20b and Qwen, and the 7B model stays available for comparison. The main lesson of the LLM part: example placement and example *content* matter, most of all for small models, which copy what they see in the prompt.
+
 ## 5.3 What the chat compares
 
-The chat view lets the user pick any two of the four models. Both answers appear side by side, each labelled with its model id, for the same question and the same rows. The written evaluation above covers all four. Without an API key, or when a call fails, both columns say "API connection error" and show the facts read directly from the rows.
+The chat view lets the user pick any two of the four models. Both answers appear side by side, each labelled with its model id, for the same question and the same rows. The written evaluation above covers all four. Following the evaluation, the app sends the few-shot v2 prompt to the larger models and the **zero-shot** prompt to `allam-2-7b`: in few-shot mode the 7B model copies entities from the worked examples ("Red Bull's driver Lando Norris"). The turn log records the exact prompt sent to each model. Without an API key, or when a call fails, both columns say "API connection error" and show the facts read directly from the rows.
 
 ## 5.4 Qualitative sheet
 
@@ -182,7 +192,8 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 * **Hybrid classifier.** Combines the embedding's precision with the coverage of the rules.
 * **Context narrowing for ambiguous surnames** ("Hamilton and Rosberg" → Nico), and circuit names matched before team aliases ("Red Bull Ring").
 * **Follow-up handling.** A standalone rewrite for the LLM; questions without entities reuse the cache; two-driver comparisons are never follow-ups; prompts list only the slots the template uses (Section 5.2).
-* **Explanation prompt v2.** Plain racing language for features and a fixed order: probability, up, down, background (Section 6).
+* **Explanation prompt v2/v3.** Plain racing language and a fixed order. This reduced causal wording and made the texts shorter and more precise, at the cost of naming fewer contributors. A copied example phrase was then replaced by placeholders (Section 6).
+* **Model-specific prompting.** The evaluation showed that few-shot helps the larger models after the v2 fixes but makes the 7B model copy example entities, so the app prompts it zero-shot.
 * **Evaluation fixes.** Several false alarms in the automatic metrics were found by reading the flagged answers and fixed: list numbering read as numbers, "1 334" thousands spacing, dates written as "July 3rd, 1987", Unicode hyphens. Flagged answers were always checked by hand before being counted as hallucinations.
 
 # 9. Remaining limitations
@@ -191,7 +202,7 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 * The rule patterns and the embedding examples are hand-written. Questions far from both are sent back for rephrasing; there is no learned paraphrase model.
 * The cache keeps one value per slot. "Compare him with Perez" works, but multi-entity references such as "both of them" do not.
 * Answer metrics are string-based. They can miss a correct answer that paraphrases a number ("a dozen") and do not judge the wording; the qualitative sheet covers fluency.
-* The 7B model hallucinates under few-shot prompts even after the improvement, and free-tier rate limits make latency vary (we report the median as well).
+* The 7B model hallucinates under few-shot prompts even after the improvement, so it is prompted zero-shot. Free-tier rate limits make latency vary (we report the median as well) and capped the v2 run (7 of 288 calls refused).
 * The podium model is the Milestone 1 logistic regression: it cannot see weather, safety cars or crashes, and for sparse inputs its answer reflects what "missing" meant in training. Explanations describe what the model relies on, not why drivers reach the podium.
 
 # Appendix – reproduction

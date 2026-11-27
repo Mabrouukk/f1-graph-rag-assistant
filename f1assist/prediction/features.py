@@ -113,7 +113,7 @@ def validate(display: dict, flags: dict) -> tuple[dict | None, list[str]]:
             errors.append(f"{s.label}: must be a whole number (got {v}).")
             continue
         if not (s.lo <= v <= s.hi):
-            errors.append(f"{s.label}: {v:g} is outside the valid range {s.lo:g}-{s.hi:g} {s.unit}.")
+            errors.append(f"{s.label}: {v:g} is outside the valid range {s.lo:g}–{s.hi:g}" + (f" ({s.unit})." if s.unit else "."))
             continue
         row[s.name] = to_model(s.name, v)
     if errors:

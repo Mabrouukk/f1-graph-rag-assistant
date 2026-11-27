@@ -34,6 +34,8 @@ T: dict[str, Template] = {}
 
 
 def _t(**kw):
+    if "LIMIT" not in kw["cypher"].strip().splitlines()[-1]:
+        kw["cypher"] = kw["cypher"].rstrip() + "\nLIMIT 1"        # single-row aggregation: make the bound explicit
     t = Template(**kw)
     T[t.name] = t
     return t

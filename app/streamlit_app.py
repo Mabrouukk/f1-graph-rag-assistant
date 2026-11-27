@@ -64,7 +64,7 @@ with st.sidebar:
         classifier = st.selectbox("Intent classifier", ["hybrid", "embedding", "rules"],
                                   index=["hybrid", "embedding", "rules"].index(DEPLOYED),
                                   help="hybrid = deployed (embedding similarity, rule fallback when it abstains)")
-        few_shot = st.toggle("Few-shot grounded prompt", value=True)
+        few_shot = st.toggle("Few-shot grounded prompt", value=True, help="allam-2-7b is always prompted zero-shot (see the evaluation)")
     st.markdown("### Entity cache")
     cache = ss.session.cache_view()
     if cache:

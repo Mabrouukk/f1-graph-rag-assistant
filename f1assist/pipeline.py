@@ -16,7 +16,7 @@ import uuid
 from dataclasses import asdict, dataclass, field
 
 from . import entities as E
-from .config import DEFAULT_MODEL_A, DEFAULT_MODEL_B, LOG_DIR
+from .config import DEFAULT_MODEL_A, DEFAULT_MODEL_B, LOG_DIR, ZERO_SHOT_MODELS
 from .intents import INTENTS, classify, is_followup, rule_scores
 from .kg import get_kg
 from .llm import API_ERROR, build_messages, chat, fallback_text
@@ -216,7 +216,7 @@ def log_turn(record: dict):
 
 # ----------------------------------------------------------------------------- main entry point
 def handle(message: str, session: Session, models=(DEFAULT_MODEL_A, DEFAULT_MODEL_B), classifier: str | None = None,
-           few_shot: bool = True, prompt_version: int = 2, call_llm: bool = True) -> Turn:
+           few_shot: bool = True, prompt_version: int = 3, call_llm: bool = True) -> Turn:
     t0 = time.time()
     message = message.strip()
     ex = E.extract(message)
@@ -427,15 +427,19 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
 
     ent_txt = trace["slots"]
     prev = session.last_question if (followup and session.last_question and session.last_question != message) else None
-    msgs = build_messages(message, intent, INTENTS[intent], ent_txt, tpl.name, tpl.description, tpl.scope, rows,
-                          few_shot=few_shot, version=prompt_version, previous_question=prev)
+    def prompt_for(model_id):
+        fs = few_shot and model_id not in ZERO_SHOT_MODELS
+        return build_messages(message, intent, INTENTS[intent], ent_txt, tpl.name, tpl.description, tpl.scope, rows,
+                              few_shot=fs, version=prompt_version, previous_question=prev)
     session.last_question = message
-    trace["prompt"] = msgs
+    prompts = {m: prompt_for(m) for m in models}     # allam-2-7b may get the zero-shot prompt: log each one
+    trace["prompt"] = prompts[models[0]]
+    trace["prompts"] = prompts
     answers = []
     fb = fallback_text(rows, tpl.description)
     for m in models:
         if call_llm:
-            res = chat(m, msgs)
+            res = chat(m, prompts[m])
         else:
             from .llm import LLMResult
             res = LLMResult(m, "", False, error="LLM disabled")
@@ -453,7 +457,7 @@ def _log(session: Session, turn: Turn, t0: float, extra: dict | None = None):
            "user_message": turn.message, "intent": tr.get("intent"), "classifier": tr.get("classifier"),
            "entities": tr.get("entities"), "slots": tr.get("slots"), "template": tr.get("template"),
            "cypher": tr.get("cypher"), "params": tr.get("params"), "results": tr.get("rows"),
-           "prompt": tr.get("prompt"), "reply_text": turn.text,
+           "prompt": tr.get("prompts") or tr.get("prompt"), "reply_text": turn.text,
            "answers": [{k: a[k] for k in ("model", "ok", "text", "error", "error_detail", "latency_s", "input_tokens", "output_tokens")}
                        for a in turn.answers],
            "cache_after": session.cache_view(), "total_latency_s": round(time.time() - t0, 3)}
