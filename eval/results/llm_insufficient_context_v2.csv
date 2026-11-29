@@ -10,9 +10,9 @@ Scope: Official race classification of that Grand Prix (positionOrder); sprint r
 ic1,allam-2-7b,zero,2,True,True,"In the 2021 Abu Dhabi Grand Prix, Verstappen finished first, with a grid position of 1. His fastest pit stop is not mentioned in the retrieved results. The knowledge graph does not contain information about pit stops for other drivers like Norris. For 2020, the fastest pit stop in the Abu Dhabi Grand Prix belongs to Lewis Hamilton, who started from position 16 and finished 3rd, with a pit stop time of 1 minute and 17.9 seconds. 
 
 Scope: The figures provided cover the fastest pit stops of drivers in the 2021 Abu Dhabi Grand Prix, focusing on grid position, finish position, and pit stop time. The data does not include information on pit stops from other races or drivers.",4.516940116882324,789,172
-ic1,openai/gpt-oss-20b,few,2,False,False,,87.39401984214783,0,0
+ic1,openai/gpt-oss-20b,few,2,True,True,"I’m sorry, but the knowledge graph does not contain information about Verstappen’s fastest pit stop in the 2021 Abu Dhabi Grand Prix. Scope: official race classification of that Grand Prix only.",0.5561428070068359,1937,62
 ic1,openai/gpt-oss-120b,few,2,True,True,"The knowledge graph results I have don’t include any pit‑stop times, so I can’t tell you Verstappen’s fastest pit stop in the 2021 Abu Dhabi Grand Prix. Scope: official race classification for that Grand Prix only; pit‑stop details are not included.",1.0958130359649658,1937,82
-ic1,qwen/qwen3.8-27b,few,2,False,False,,87.01961398124695,0,0
+ic1,qwen/qwen3.8-27b,few,2,True,True,"The knowledge graph does not contain pit stop data for the 2021 Abu Dhabi Grand Prix, so I can't tell you Verstappen's fastest stop. Scope: official race classification (position order) only; sprint races are not in the graph.",25.304728746414185,2032,53
 ic1,allam-2-7b,few,2,True,True,"In the 2021 Abu Dhabi Grand Prix, Carlos Sainz Jr. finished 3rd, Carlos Sainz Sr. finished 5th, and Max Verstappen finished 2nd. Scope: The data covers the positions of the drivers in the 2021 Abu Dhabi Grand Prix, based on the data scope line.
 
 The knowledge graph does not contain information about the 2020 Abu Dhabi Grand Prix or the 2022 Abu Dhabi Grand Prix.",25.67774510383606,2189,117
@@ -45,9 +45,9 @@ ic3,allam-2-7b,zero,2,True,True,"In 2019, Ferrari's budget was not explicitly me
 Ferrari had 3 wins, 19 podiums, and a total of 504 points in the 2019 season. Their reliability was 85.7%, with 36 classified finishes and 6 DNFs.
 
 Scope: The figures cover Ferrari's performance in the 2019 season, including wins, podiums, points, reliability, classified finishes, and DNFs. The budget is not included.",4.5471580028533936,666,142
-ic3,openai/gpt-oss-20b,few,2,False,False,,86.56038498878479,0,0
+ic3,openai/gpt-oss-20b,few,2,True,True,"I’m sorry, but the knowledge graph does not contain Ferrari’s budget for 2019. Scope: constructor statistics for Ferrari in 2019 only.",0.5987038612365723,1841,67
 ic3,openai/gpt-oss-120b,few,2,True,True,The knowledge graph does not contain Ferrari’s budget for 2019. Scope: car‑entry results for Ferrari in the 2019 season only; financial figures are not included.,0.5114099979400635,1841,57
-ic3,qwen/qwen3.8-27b,few,2,False,False,,86.29983496665955,0,0
+ic3,qwen/qwen3.8-27b,few,2,True,True,The knowledge graph does not contain budget information for Ferrari in 2019. Scope: race results and reliability statistics for the 2019 season only.,0.4013543128967285,1922,35
 ic3,allam-2-7b,few,2,True,False,"In the 2019 season, Ferrari's reliability was quite good, with 857 races completed out of 900 attempts, which gives a reliability of 0.857. Scope: Reliability of one constructor over a season / period.
 
 In 2019, Ferrari achieved 3 wins, 19 podiums, and 504 points.",25.56258201599121,2066,92
@@ -62,9 +62,9 @@ Scope: Official race classification of the 2021 British Grand Prix; sprint races
 ic4,allam-2-7b,zero,2,True,True,"The winner of the 2021 British Grand Prix sprint race is Lewis Hamilton, driving for Mercedes. His position was 1st, with 25 points. Charles Leclerc from Ferrari secured 3rd place, earning 15 points. The race took place on July 18th at Silverstone Circuit.
 
 Scope: The figures provided cover the positions, points, and constructor of the top three finishers in the 2021 British Grand Prix sprint race. The data does not include the full results of the race or the names of all participants.",12.474967002868652,765,125
-ic4,openai/gpt-oss-20b,few,2,False,False,,101.59901595115662,0,0
+ic4,openai/gpt-oss-20b,few,2,True,True,The knowledge graph does not contain the winner of the sprint race at the 2021 British Grand Prix. Scope: official race classification of that Grand Prix only; sprint races are not in the graph.,0.518247127532959,1926,83
 ic4,openai/gpt-oss-120b,few,2,True,True,"The knowledge graph only contains the main race classification for the 2021 British Grand Prix and does not include sprint race results, so I can’t tell you who won the sprint. Scope: official race classification of the 2021 British Grand Prix only; sprint races are excluded.",0.5610909461975098,1926,76
-ic4,qwen/qwen3.8-27b,few,2,False,False,,95.54076600074768,0,0
+ic4,qwen/qwen3.8-27b,few,2,True,True,"The knowledge graph does not contain sprint race results, so I can't tell you who won the sprint at the 2021 British Grand Prix. Scope: official Grand Prix classification only; sprint races are excluded.",4.598822116851807,2023,45
 ic4,allam-2-7b,few,2,True,False,"In the 2021 British Grand Prix, Lewis Hamilton and Valtteri Bottas were the top two Mercedes drivers. Scope: Lewis Hamilton finished 1st, Valtteri Bottas finished 2nd, and their grid positions were 1 and 2 respectively.
 
 In the 2020 British Grand Prix, Charles Leclerc and George Russell were the top two Mercedes drivers. Scope: Charles Leclerc finished 1st, George Russell finished 2nd, and their grid positions were 7 and 8 respectively.

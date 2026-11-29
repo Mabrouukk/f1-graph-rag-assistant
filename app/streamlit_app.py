@@ -115,7 +115,11 @@ def draw_graph(graph):
                      color=NODE_COLORS.get(n["label"], "#999"), shape="dot", size=14 if n["label"] in ("Result", "Qualifying", "PitStop") else 20)
     for e in graph["edges"]:
         net.add_edge(e["start"], e["end"], label=e["type"], arrows="to", font={"size": 9, "align": "middle"})
-    components.html(net.generate_html(), height=450, scrolling=False)
+    page = net.generate_html()                        # built from graph rows only (props are html-escaped above)
+    if hasattr(st, "iframe"):                         # Streamlit >= 1.52; components.v1.html is deprecated
+        st.iframe(page, height=450)
+    else:
+        components.html(page, height=450, scrolling=False)
 
 
 def render_graph_section(graph):

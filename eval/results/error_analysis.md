@@ -28,7 +28,7 @@ No intent, entity or query failure remains on the 44 conversations (ambiguous na
 | zero    | openai/gpt-oss-20b  |               0 |         1 |
 | zero    | qwen/qwen3.8-27b    |               0 |         3 |
 
-### Prompt v2: failures per model (out of 36 answers per style; 6 calls refused for quota are excluded)
+### Prompt v2: failures per model (out of 36 answers per style)
 
 | style   | model               |   hallucination |   misread |
 |:--------|:--------------------|----------------:|----------:|

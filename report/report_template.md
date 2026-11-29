@@ -113,7 +113,7 @@ The few-shot variant adds three worked examples (a statistic, a head-to-head, an
 
 ## 5.2 Before and after: the improvement
 
-**Quota note.** Groq's free tier caps each model at 200,000 tokens per day. On the v2 run, some Qwen and gpt-oss-20b few-shot calls were refused for quota (the API success rate is in the table). Quality metrics are computed over the successful calls and the success rate is reported separately; re-running `eval_llm.py --version 2` later fills only the missing calls from the cache.
+**Quota note.** Groq's free tier caps each model at 200,000 tokens per day. On the first v2 pass, 12 Qwen and gpt-oss-20b few-shot calls were refused for quota. Every successful call is cached, so a later re-run of `eval_llm.py --version 2` sent only those 12 calls with the same prompts and rows; the v2 table below is complete (API success 100% for every model).
 
 **Weakest metrics on the first run.** *Faithfulness* of the 7B model ({{ALLAM_FAITH_V1}} few-shot) and its *insufficient-context refusal* ({{ALLAM_REFUSAL_V1}}). Also, few-shot prompting *lowered* correctness for both gpt-oss models. The trace showed why. On the follow-up "And in 2020?" the larger models copied the last few-shot example ("…the fastest lap of the 2020 French Grand Prix") instead of reading the rows: the question was elliptical, and the last example they saw was a refusal about a fastest lap. A second issue: a two-driver comparison was treated as a follow-up and inherited a cached circuit, which appeared in the prompt.
 
@@ -142,13 +142,13 @@ The chat view lets the user pick any two of the four models. Both answers appear
 
 ## 5.4 Qualitative sheet
 
-`eval/qualitative_sheet.py` prints the 40 items (4 questions × 9 graph intents + 4 out-of-scope questions) with the few-shot prompt-v2 answer of every compared model. That is 148 rows; the 4 out-of-scope items are pipeline refusals with no LLM call. It writes `eval/results/qualitative_sheet.csv` with a 1–5 fluency rubric for two raters (5 = natural and concise … 1 = unusable) and a causal-language flag (Y/N). Seven answers are empty because the Groq daily quota refused those calls (Qwen on sh3, sh4, pr1–pr4; gpt-oss-20b on pr4). They are not rated, so Qwen's mean covers 30 answers and misses some of the harder season and profile questions.
+`eval/qualitative_sheet.py` prints the 40 items (4 questions × 9 graph intents + 4 out-of-scope questions) with the few-shot prompt-v2 answer of every compared model. That is 148 rows; the 4 out-of-scope items are pipeline refusals with no LLM call. It writes `eval/results/qualitative_sheet.csv` with a 1–5 fluency rubric for two raters (5 = natural and concise … 1 = unusable) and a causal-language flag (Y/N). Seven answers (Qwen on sh3, sh4, pr1–pr4; gpt-oss-20b on pr4) were missing at first because the Groq daily quota refused those calls; they were filled by the later v2 re-run (Section 5.2) and rated in the same way, so all 148 answers are rated.
 
-**How the sheet was filled.** Two team members rated every answer by hand, in separate passes, without seeing each other's scores: Mahmoud Ghobashy (rater 1) and Omar Salah (rater 2). With the instructor's permission, both raters were shown LLM-suggested scores (`eval/results/qualitative_sheet_suggestions.csv`) and accepted or changed each one. Rater 1 accepted all 141 suggestions; rater 2 lowered 2 of them by one point. The agreement figures below therefore mostly measure agreement with the shared suggestions. They are **not** evidence of independent inter-rater reliability. Both raters marked the causal-language flag the same way on every row.
+**How the sheet was filled.** Two team members rated every answer by hand, in separate passes, without seeing each other's scores: Mahmoud Ghobashy (rater 1) and Omar Salah (rater 2). With the instructor's permission, both raters were shown LLM-suggested scores (`eval/results/qualitative_sheet_suggestions.csv`) and accepted or changed each one. Rater 1 accepted 147 of the 148 suggestions and lowered one by one point; rater 2 accepted 146 and lowered 2 by one point. The agreement figures below therefore mostly measure agreement with the shared suggestions. They are **not** evidence of independent inter-rater reliability. Both raters marked the causal-language flag the same way on every row.
 
 {{QUALITATIVE}}
 
-**Findings.** gpt-oss-20b, gpt-oss-120b and Qwen read naturally (mean fluency 4.5–4.9). Their usual deductions are internal wording in the scope line ("Results table", "Driver node"), number formats (504.0, ISO dates) and `**bold**` markup. The 7B model averages about 2. Its low scores come from answers about the wrong season, driver or team, echoed follow-ups ("And in 2020?"), raw JSON and repeated paragraphs. These rows are the few-shot v2 answers; the app sends the 7B model the zero-shot v3 prompt (Section 5.2). No rated answer used causal language.
+**Findings.** gpt-oss-20b, gpt-oss-120b and Qwen read naturally (mean fluency 4.5–4.8). Their usual deductions are internal wording in the scope line ("Results table", "Driver node"), number formats (504.0, ISO dates) and `**bold**` markup. The 7B model averages about 2. Its low scores come from answers about the wrong season, driver or team, echoed follow-ups ("And in 2020?"), raw JSON and repeated paragraphs. These rows are the few-shot v2 answers; the app sends the 7B model the zero-shot v3 prompt (Section 5.2). No rated answer used causal language.
 
 # 6. Podium prediction explainer
 
@@ -182,7 +182,7 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 
 {{EXPLAIN_TABLE}}
 
-![Explanation fidelity and causal-language flags per model (v1 = first prompt, v2 = plain language, v3 = placeholders; v3 only where quota allowed).](figures/explanation_fidelity.png)
+![Explanation fidelity and causal-language flags per model (v1 = first prompt, v2 = plain language, v3 = placeholders, deployed).](figures/explanation_fidelity.png)
 
 {{EXPLAIN_NOTES}}
 
@@ -212,7 +212,7 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 * The rule patterns and the embedding examples are hand-written. Questions far from both are sent back for rephrasing; there is no learned paraphrase model.
 * The cache keeps one value per slot. "Compare him with Perez" works, but multi-entity references such as "both of them" do not.
 * Answer metrics are string-based. They can miss a correct answer that paraphrases a number ("a dozen") and do not judge the wording; the qualitative sheet covers fluency.
-* The 7B model hallucinates under few-shot prompts even after the improvement, so it is prompted zero-shot. Free-tier rate limits make latency vary (we report the median as well). The daily token cap left 12 of the v2 calls (Qwen and gpt-oss-20b few-shot) and the v3 explanations of those two models unrun; `eval_llm.py --version 2` and `eval_explanations.py` fill them from the cache once the quota resets.
+* The 7B model hallucinates under few-shot prompts even after the improvement, so it is prompted zero-shot. Free-tier rate limits make latency vary (we report the median as well), and the daily token cap means a full evaluation run has to be spread over more than one day (the cache makes this safe).
 * The podium model is the Milestone 1 logistic regression: it cannot see weather, safety cars or crashes, and for sparse inputs its answer reflects what "missing" meant in training. Explanations describe what the model relies on, not why drivers reach the podium.
 
 # Appendix – reproduction

@@ -19,5 +19,5 @@ __pycache__/
 # runtime logs (a sample session log is committed in logs/sample_turns.jsonl)
 logs/turns.jsonl
 # assignment handout
-GUC_*.pdf
+GUC_*
 report/report.html
