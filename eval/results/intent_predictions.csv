@@ -39,12 +39,12 @@ Quickest stop of the 2021 Austrian Grand Prix?,pit_stops,pit_stops,rephrase,pit_
 How many times did each driver stop during the 2023 Belgian Grand Prix?,pit_stops,pit_stops,pit_stops,pit_stops,rephrase,pit_stops,pit_stops
 Average pit lane time for Perez in 2022,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops
 Which crew was quickest in the pits during 2021?,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops
-How many stops did Norris make at the 2024 British Grand Prix?,pit_stops,pit_stops,pit_stops,pit_stops,rephrase,pit_stops,pit_stops
+How often did Norris visit the pits during the 2024 British Grand Prix?,pit_stops,pit_stops,pit_stops,pit_stops,podium_prediction,pit_stops,pit_stops
 What was the slowest stop of the 2019 Monaco Grand Prix?,pit_stops,pit_stops,pit_stops,pit_stops,pit_stops,race_facts,pit_stops
 Who topped the points table in 2008?,season_history,season_history,season_history,season_history,season_history,season_history,season_history
 How many different drivers took part in the 2017 season?,season_history,rephrase,season_history,season_history,season_history,season_history,season_history
 Who moved to a new team between 2022 and 2023?,season_history,rephrase,season_history,season_history,season_history,season_history,season_history
-Which team scored the most points in 2005?,season_history,season_history,rephrase,season_history,season_history,constructor_performance,constructor_performance
+Which team finished top of the 2005 constructors' points?,season_history,constructor_performance,season_history,season_history,season_history,season_history,season_history
 How many rounds made up the 2019 calendar?,season_history,season_history,season_history,season_history,season_history,rephrase,season_history
 Give me the top 3 of the 2003 drivers' championship,season_history,season_history,rephrase,season_history,rephrase,podium_prediction,podium_prediction
 What is Lewis Hamilton's date of birth?,driver_profile,driver_profile,driver_profile,driver_profile,rephrase,driver_profile,driver_profile
@@ -55,13 +55,13 @@ What race number does Yuki Tsunoda use?,driver_profile,driver_profile,driver_pro
 Give me a profile of Nico Hulkenberg,driver_profile,driver_performance,driver_profile,driver_profile,rephrase,driver_profile,driver_profile
 Estimate Sainz's chance of a top three at the 2024 Australian Grand Prix,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
 Will Russell be on the podium at Silverstone 2024 if he starts on pole?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
-Predict Leclerc's result at the 2023 Monaco Grand Prix,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
+What are Leclerc's podium chances at the 2023 Monaco Grand Prix?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
 What does the model say about Alonso at the 2023 Bahrain Grand Prix from 5th?,podium_prediction,race_facts,podium_prediction,podium_prediction,rephrase,podium_prediction,podium_prediction
-Could Perez finish top three at the 2023 Azerbaijan Grand Prix?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
+How likely is a top-3 result for Perez at the 2023 Azerbaijan Grand Prix?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
 Podium probability for Hamilton at the 2024 Belgian Grand Prix,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
 What's the best pizza in Naples?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope
 How much is Lewis Hamilton paid by Ferrari?,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope,out_of_scope,out_of_scope
 Which tyre compound did Verstappen start the 2023 Dutch Grand Prix on?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope
 Who won the 2024 Sprint in China?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope
 Will it rain at the next race in Spa?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope
-Who is the current Mercedes team principal?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope
+Who is in charge of the Mercedes team right now?,out_of_scope,driver_profile,rephrase,driver_profile,season_history,rephrase,rephrase

@@ -46,7 +46,7 @@ Every turn is logged to `logs/turns.jsonl`: user message, intent, entities, temp
 | pit_stops | What was the fastest pit stop at the 2023 Qatar Grand Prix? | race_fastest_stops, race_stops_per_driver, driver_pit_summary, team_pit_leaderboard |
 | season_history | Which drivers changed teams between 2020 and 2021? | driver_points_table, constructor_points_table, season_overview, team_changes |
 | driver_profile | Which teams has Alonso driven for? | driver_profile |
-| podium_prediction | Predict Norris at the 2024 Miami Grand Prix starting from P3 | opens the prediction view (+ 4 pre-race fact templates) |
+| podium_prediction | Predict Norris at the 2024 Miami Grand Prix starting from P3 | opens the prediction view (+ 3 pre-race fact templates and `actual_result`) |
 | out_of_scope | What tyres did Hamilton use in Abu Dhabi 2021? | refusal, no retrieval |
 
 The full table with entities, hops and template results is in [`eval/results/question_types.md`](eval/results/question_types.md); the template catalogue is in [`eval/results/templates.md`](eval/results/templates.md).
@@ -100,7 +100,7 @@ Without an API key the app still works: both answer columns show "API connection
 ### Tests and evaluation
 
 ```bash
-pytest -q                              # 16 checks: entities, intents, follow-ups, templates, fallback, model + validation
+pytest -q                              # 17 checks: entities, intents, follow-ups, templates, fallback, model + validation, prediction view
 cd eval
 python eval_intents.py                 # Part 1: rule-based vs embedding vs hybrid, accuracy + confusion matrices
 python eval_qa.py                      # Part 2: QA test set through the pipeline, stage-level error analysis
@@ -121,11 +121,11 @@ LLM calls are cached in `eval/results/llm_cache.jsonl`, so re-running the script
 
 | What | Result |
 |---|---|
-| Intent classification, 66 labelled questions | rule-based 83.3% · embedding 81.8% (100% when it answers, 18% asks to rephrase) · **hybrid (deployed) 98.5%** |
-| QA pipeline, 44 conversations (follow-ups, ambiguous names, out-of-scope, empty results) | intent + entities + template + rows correct in **100%** |
+| Intent classification, 66 labelled questions | rule-based 80.3% · embedding 81.8% (100% when it answers, 18% asks to rephrase) · **hybrid (deployed) 97.0%** (one wrong answer, one rephrase request) |
+| QA pipeline, 46 conversations (follow-ups, 3 ambiguous names, out-of-scope, empty results) | intent + entities + template + rows correct in **100%** |
 | Grounded answers, 36 answerable items × 4 models | gpt-oss-20b, gpt-oss-120b, Qwen 27B: **faithfulness 100%**, correctness 93–99%, say "not in the data" for 4/4 insufficient-context questions; ALLaM-7B is the least faithful (69% with the deployed prompt v3, zero-shot) |
 | Zero- vs few-shot | v1 few-shot hurt the gpt-oss models (copied an example on follow-ups); the v2 fixes made few-shot the best setting for them (gpt-oss-20b 98.6%); the 7B model copies example entities, so it is prompted zero-shot |
-| Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; v2 plain-language prompt is shorter and more precise but names fewer contributors |
+| Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; the plain-language prompts (v2, and v3 with placeholders, deployed for all models) are shorter and more precise but name fewer contributors |
 | Qualitative sheet, 40 questions, 148 rated answers, 2 raters | mean fluency: Qwen 4.82 · gpt-oss-120b 4.58 · gpt-oss-20b 4.51 · refusals 4.00 · ALLaM-7B 2.04; no causal wording (see the note below on the LLM-suggested scores) |
 | Podium model (loaded from file) | identical to Milestone 1: test PR-AUC 0.726, ROC-AUC 0.937, F1 0.665, threshold 0.217 |
 

@@ -69,9 +69,9 @@ The sidebar shows the cache, and every answer shows the entities it used.
 **Intent classification.** Two classifiers share one label set:
 
 * **Rule-based.** Weighted regular-expression patterns per intent, including paraphrases ("how dependable", "climbed the most places", "upper hand"), plus entity cues: two drivers → head-to-head, a race → race facts, a team alone → constructor performance.
-* **Embedding similarity.** `BAAI/bge-small-en-v1.5` embeds the example phrasings once (97 examples). The message is masked first ("how many wins did DRIVER have at CIRCUIT before YEAR"). The intent score is the mean of its two closest examples. It requires a minimum score of 0.62 and a margin of 0.02 over the second intent; otherwise it asks the user to rephrase. *Out of scope is never chosen by similarity alone:* it needs evidence such as a topic outside the graph (tyres, weather, sprint…) or no F1 content at all.
+* **Embedding similarity.** `BAAI/bge-small-en-v1.5` embeds the example phrasings once (98 examples). The message is masked first ("how many wins did DRIVER have at CIRCUIT before YEAR"). The intent score is the mean of its two closest examples. It requires a minimum score of 0.62 and a margin of 0.02 over the second intent; otherwise it asks the user to rephrase. *Out of scope is never chosen by similarity alone:* it needs evidence such as a topic outside the graph (tyres, weather, sprint…) or no F1 content at all.
 
-**Labelled set.** 66 questions (6 per intent, including out of scope), phrased differently from the examples:
+**Labelled set.** 66 questions (6 per intent, including out of scope), phrased differently from the examples. A late check compared every question with the examples *after* entity masking and found five near-copies (e.g. "Could Perez finish top three at the 2023 Azerbaijan GP?" vs. the example "Could Piastri finish in the top three at the 2024 Italian GP?"). They were rephrased ("How likely is a top-3 result for Perez…"), and the classifiers were **not** changed afterwards, so the figures below are lower than before the revision (rules 83.3% → 80.3%, hybrid 98.5% → 97.0%) but more honest:
 
 {{INTENT_TABLE}}
 
@@ -83,7 +83,7 @@ The sidebar shows the cache, and every answer shows the entities it used.
 
 {{INTENT_CM_NOTE}}
 
-**Which one is deployed and why.** The rule-based classifier almost always answers, but it is wrong about one time in seven. The embedding classifier is never wrong when it answers ({{EMB_PREC}}), but it abstains on {{EMB_ABST}} of the questions. The two fail on *different* questions. We therefore deploy the **hybrid**: the embedding decision, plus the rule result *only when the embedding abstains and the rules match with confidence (score ≥ 2)*. It reaches {{HYB_ACC}} accuracy with no wrong answers. The ablation rows justify two design choices: masking the entities (without it the embedding drops to {{NOMASK_ACC}}) and the choice of model (MiniLM-L6 scores {{MINILM_ACC}}).
+**Which one is deployed and why.** The rule-based classifier almost always answers, but it is wrong about one time in six. The embedding classifier is never wrong when it answers ({{EMB_PREC}}), but it abstains on {{EMB_ABST}} of the questions. The two fail on *different* questions. We therefore deploy the **hybrid**: the embedding decision, plus the rule result *only when the embedding abstains and the rules match with confidence (score ≥ 2)*. It reaches {{HYB_ACC}} accuracy. Its one wrong answer ("Who is in charge of the Mercedes team right now?" → driver_profile instead of out of scope) is harmless in practice: no driver is named, so the assistant asks which driver is meant instead of answering. The ablation rows justify two design choices: masking the entities (without it the embedding drops to {{NOMASK_ACC}}) and the choice of model (MiniLM-L6 scores {{MINILM_ACC}}).
 
 # 5. LLM layer
 
@@ -165,7 +165,7 @@ Pre-filled values have three sources:
 
 Every value the user did not supply (*data* and *default*) is shown in **grey**, with a `[data]` / `[default]` tag, until the user edits it.
 
-Each of the 17 editable features has a type, unit, help text and a valid range justified from the 1994–2024 data. Examples: grid 1–27 (26 starters + a pit-lane slot); gap to pole 0–46 % (observed maximum 45.6 %, 99 % below 12.4 %); career starts 0–401 (Alonso's maximum); wins before the race 0–18. Cross-field checks apply: grid ≤ starters, pole ⇒ 0 % gap, 0 starts ⇔ debut, round 1 ⇒ no points. Checkboxes mark the cases where Milestone 1 *deliberately* used missing values (debut, team's first race, round 1). Missing or out-of-range input is refused with a message per field, and no probability is returned. The derived features (`front_row`, `grid_vs_quali`) are computed as in Milestone 1. Standings and rolling form are not in the graph schema, so they come from the Milestone 1 CSV tables with the Milestone 1 leakage rules; the graph is not extended.
+Each of the 17 numeric inputs (plus the pit-lane checkbox) has a type, unit, help text and a valid range justified from the 1994–2024 data. Examples: grid 1–27 (26 starters + a pit-lane slot); gap to pole 0–46 % (observed maximum 45.6 %, 99 % below 12.4 %); career starts 0–401 (Alonso's maximum); wins before the race 0–18. Cross-field checks apply: grid ≤ starters, pole ⇒ 0 % gap, 0 starts ⇔ debut, round 1 ⇒ no points. Checkboxes mark the cases where Milestone 1 *deliberately* used missing values (debut, team's first race, round 1). Missing or out-of-range input is refused with a message per field, and no probability is returned. The derived features (`front_row`, `grid_vs_quali`) are computed as in Milestone 1. Standings and rolling form are not in the graph schema, so they come from the Milestone 1 CSV tables with the Milestone 1 leakage rules; the graph is not extended.
 
 **Prediction.** The saved pipeline (median imputer + missing indicators + scaler + logistic regression, C = 1) returns the probability, and the class at the validation-chosen threshold {{THRESHOLD}}. The view also shows the actual finish when the race is in the graph. SHAP is computed *live* with the Milestone 1 setup: permutation explainer on the full pipeline, 100 background rows from 2003–2019, seed 42. LIME uses the Milestone 1 settings too: imputed 2003–2019 rows, 5,000 samples, 10 features.
 
@@ -188,7 +188,7 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 
 # 7. Test sets and error analysis
 
-* **Question answering:** {{QA_N}} conversations (`eval/qa_testset.json`). They include 4 per graph intent, 7 follow-ups, an ambiguous name, 4 out-of-scope questions (one checks that the cache survives) and 4 empty results (a 2025 race, pit stops before 2011, qualifying before 1994, a driver before his debut). The gold facts are the rows returned by the named gold template at evaluation time.
+* **Question answering:** {{QA_N}} conversations (`eval/qa_testset.json`). They include 4 per graph intent, 7 follow-ups, 3 ambiguous names (two where the assistant must ask and list every namesake, one answered after the user picks), 4 out-of-scope questions (one checks that the cache survives) and 4 empty results (a 2025 race, pit stops before 2011, qualifying before 1994, a driver before his debut). The gold facts are the rows returned by the named gold template at evaluation time. Many QA questions reuse the classifier's example phrasings, so this set tests the whole pipeline (entities, routing, templates, rows); the intent stage is evaluated independently on the 66-question set above.
 * **Explanations:** {{EX_N}} driver-and-race cases, including predicted podiums and predicted non-podiums (`eval/explain_cases.json`).
 
 {{QA_STAGES}}
@@ -197,7 +197,8 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 
 # 8. Improvements made
 
-* **Possessives broke entity matching** ("Ferrari's", "Verstappen's"). Fixed in `norm()`; intent accuracy rose from {{INTENT_RUN1}} to {{INTENT_RUN2}} (rules / embedding / hybrid).
+* **Possessives broke entity matching** ("Ferrari's", "Verstappen's"). Fixed in `norm()`; intent accuracy rose from {{INTENT_RUN1}} to 83.3% / 81.8% / 98.5% (rules / embedding / hybrid, on the original version of the labelled set).
+* **Last-finisher questions retrieved only the podium** (query stage). "Who finished last in the 2020 Italian Grand Prix?" was routed to `race_results` with `LIMIT 3`, so the answer was not in the rows. Phrases such as "finished last" now return the whole classification; a regression test covers it.
 * **Entity masking for the embedding classifier.** Without masking, named entities dominate the similarity and accuracy falls to {{NOMASK_ACC}}.
 * **Hybrid classifier.** Combines the embedding's precision with the coverage of the rules.
 * **Context narrowing for ambiguous surnames** ("Hamilton and Rosberg" → Nico), and circuit names matched before team aliases ("Red Bull Ring").
@@ -210,6 +211,7 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 
 * The graph has no sprint races, lap-by-lap data, tyres or standings. Season points tables are sums of race points, so for 2021+ they differ from the official standings (the scope sentence says so).
 * The rule patterns and the embedding examples are hand-written. Questions far from both are sent back for rephrasing; there is no learned paraphrase model.
+* Probing the final system found failures that remain (Section 7): no template ranks drivers by points at a circuit ("most points at Monza" returns the circuit profile); "Fittipaldi" is read as the team, not one of the four drivers; "Who won the 2021 championship?" is taken as a race question; "average finishing position" is routed to qualifying.
 * The cache keeps one value per slot. "Compare him with Perez" works, but multi-entity references such as "both of them" do not.
 * Answer metrics are string-based. They can miss a correct answer that paraphrases a number ("a dozen") and do not judge the wording; the qualitative sheet covers fluency.
 * The 7B model hallucinates under few-shot prompts even after the improvement, so it is prompted zero-shot. Free-tier rate limits make latency vary (we report the median as well), and the daily token cap means a full evaluation run has to be spread over more than one day (the cache makes this safe).
@@ -217,4 +219,4 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 
 # Appendix – reproduction
 
-See `README.md`. In short: start Neo4j → `python scripts/build_kg.py` → `streamlit run app/streamlit_app.py`. Evaluation: `eval/eval_intents.py`, `eval_qa.py`, `eval_llm.py --version 1/2`, `eval_explanations.py`, `error_analysis.py`, `qualitative_sheet.py`, then `report/build_report.py`. LLM calls are cached in `eval/results/llm_cache.jsonl`.
+See `README.md`. In short: start Neo4j → `python scripts/build_kg.py` → `streamlit run app/streamlit_app.py`. Evaluation: `eval/eval_intents.py`, `eval_qa.py`, `eval_llm.py --version 1/2` (and `--version 3 --styles zero --models allam-2-7b`), `eval_explanations.py`, `error_analysis.py`, `qualitative_sheet.py`, then `report/build_report.py`. LLM calls are cached in `eval/results/llm_cache.jsonl`.

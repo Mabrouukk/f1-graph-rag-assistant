@@ -19,26 +19,36 @@ HISTORY = """### Failures found during development and fixed (with the fix)
 
 | Stage | Example | Cause | Fix |
 |---|---|---|---|
-| entity | "What was Ferrari's points haul in 2022?" → classified as driver_performance; "Count Red Bull's victories" → rephrase | the possessive `'s` was kept, so "ferrari's" did not match the team alias | possessives stripped in `norm()`; intent accuracy rose (rules 0.758→0.833, embedding 0.758→0.818, hybrid 0.939→0.985) |
+| entity | "What was Ferrari's points haul in 2022?" → classified as driver_performance; "Count Red Bull's victories" → rephrase | the possessive `'s` was kept, so "ferrari's" did not match the team alias | possessives stripped in `norm()`; intent accuracy rose (rules 0.758→0.833, embedding 0.758→0.818, hybrid 0.939→0.985, on the original version of the 66-question set) |
 | entity | "Compare Hamilton and Rosberg as teammates" → clarification (Nico or Keke?) | surname shared by two drivers | context narrowing: a namesake must share seasons with the other driver named (Keke never raced with Hamilton) |
 | entity | "Who won the race at the Red Bull Ring in 2020?" → team Red Bull | team aliases were matched before circuit names | multi-word circuit names are matched before team aliases |
 | entity | "Which driver gained the most places…" → matched the 1950s driver *Paddy Driver* | surnames that are also English words | such surnames only match when capitalised mid-sentence |
 | intent | "How many points did **he** score in 2019?" → constructor_performance | the pronoun was invisible to the embedding | pronouns he/his/him are masked as DRIVER |
 | entity | "Verstappen vs Perez in 2023" inherited *Silverstone* from an earlier turn | a two-driver comparison looked like a short follow-up | a message naming two drivers is never a follow-up; prompts only list the slots the template uses |
+| query | "Who finished last in the 2020 Italian Grand Prix?" → `race_results` with only the podium rows, so the last finisher was not in the context | only "top N", "results" and "finished fourth…sixth" widened the template's `$limit`; every other race question got the podium | "finished last / at the back" now returns the whole classification (`LIMIT 40`); seventh–tenth widen it too; regression test in `tests/` |
 | hallucination | follow-up "And in 2020?" answered with "the 2020 French Grand Prix fastest lap" (gpt-oss, few-shot v1) | elliptical question + the last few-shot example was about a fastest lap | prompt v2: standalone rewrite of follow-ups, few-shot order changed (see before/after) |
+
+### Failures found by probing the final system (not fixed, listed under the limitations)
+
+| Stage | Example | Cause |
+|---|---|---|
+| query | "Which driver scored the most points at Monza?" → `circuit_info` (location, races held) | the intent is right, but there is no points-at-a-circuit ranking template; `circuit_top_winners` ranks by wins, and the router falls back to `circuit_info` |
+| intent | "What was Verstappen's average finishing position in 2023?" → qualifying_grid | "average … position" is closer to the qualifying patterns and examples than to "finish" |
+| entity | "When was Fittipaldi born?" → the constructor Fittipaldi's record | "Fittipaldi" is a team name and the surname of four drivers; team names are matched first, so no driver is extracted and no clarification is asked |
+| intent | "Who won the 2021 championship?" → race_facts, then asks "which race?" | "who won" + a year looks like a race question; the season patterns expect "led the championship" or "points leader" |
 """
 
 
 def main():
     st = pd.read_csv(os.path.join(RESULTS, "qa_pipeline_stages.csv"))
-    out = ["# Error analysis", "", "## Pipeline stages on the QA test set (deployed system)", ""]
+    out = ["# Error analysis", "", "## QA test set: failures by stage (deployed system)", ""]
     out.append(f"{len(st)} conversations; correct up to retrieval: {st['stage_ok'].mean():.1%}.")
     bad = st[~st["stage_ok"]]
     if len(bad):
         out.append("")
         out.append(bad[["id", "conversation", "failure_stage"]].to_markdown(index=False))
     else:
-        out.append("No intent, entity or query failure remains on the 44 conversations (ambiguous names, follow-ups, "
+        out.append(f"No intent, entity or query failure remains on the {len(st)} conversations (ambiguous names, follow-ups, "
                    "out-of-scope and empty results included).")
     ip = os.path.join(RESULTS, "intent_predictions.csv")
     if os.path.exists(ip):
@@ -46,7 +56,7 @@ def main():
         out += ["", "## Intent stage on the 66-question intent set", ""]
         for col in ["rule-based", "embedding (bge-small, masked)", "hybrid (deployed)"]:
             wrong = p[p[col] != p["true"]]
-            out.append(f"**{col}** – {len(wrong)} errors: " + "; ".join(f"\"{q}\" ({t} → {g})" for q, t, g in
+            out.append(f"**{col}** – {len(wrong)} error{'' if len(wrong) == 1 else 's'}: " + "; ".join(f"\"{q}\" ({t} → {g})" for q, t, g in
                                                                      wrong[["question", "true", col]].head(6).itertuples(index=False)))
             out.append("")
     out += ["## LLM stage (same rows for every model)", ""]

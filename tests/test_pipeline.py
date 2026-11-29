@@ -121,3 +121,22 @@ def test_saved_model_and_validation():
     assert validate(disp, flags)[0] is None
     disp["grid_pos"], disp["field_size"] = 5, None
     assert validate(disp, flags)[0] is None
+
+
+def test_prediction_view_opens_without_chat_prefill():
+    """Manual-input mode: opening the prediction view from the sidebar (no chat prefill) must not crash."""
+    from streamlit.testing.v1 import AppTest
+    root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    at = AppTest.from_file(os.path.join(root, "app", "streamlit_app.py"), default_timeout=240)
+    at.run()
+    at.sidebar.radio[0].set_value("Prediction").run()
+    assert not at.exception
+    assert any(b.label == "Predict" for b in at.button)
+
+
+def test_last_finisher_question_retrieves_whole_classification():
+    """Query-stage fix: 'finished last' used to return only the podium rows, so the answer was not in the context."""
+    t = handle("Who finished last in the 2020 Italian Grand Prix?", Session(), call_llm=False)
+    rows = t.trace["rows"]
+    assert t.trace["template"] == "race_results" and len(rows) > 3
+    assert rows[-1]["finish_position"] == max(r["finish_position"] for r in rows)

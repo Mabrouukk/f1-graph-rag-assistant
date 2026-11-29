@@ -19,7 +19,7 @@ from f1assist import entities as E  # noqa: E402
 from f1assist.config import DEFAULT_MODEL_A, DEFAULT_MODEL_B, LLM_MODELS, settings  # noqa: E402
 from f1assist.intents import DEPLOYED  # noqa: E402
 from f1assist.llm import API_ERROR  # noqa: E402
-from f1assist.pipeline import Session, handle  # noqa: E402
+from f1assist.pipeline import Session, handle, log_prediction  # noqa: E402
 from f1assist.templates import T  # noqa: E402
 
 st.set_page_config(page_title="PitWall F1 Assistant", page_icon="🏁", layout="wide")
@@ -244,7 +244,7 @@ def prediction_view():
     driver_id = c1.selectbox("Driver", driver_ids, index=d_idx, format_func=E.describe_driver)
     races = [r for r in tables["races"] if r["year"] >= 1994]
     race_opts = [None] + [r["id"] for r in reversed(races)]
-    r_idx = race_opts.index(pre["race_id"]) if pre.get("race_id") in race_opts else 0
+    r_idx = race_opts.index(pre.get("race_id")) if pre.get("race_id") in race_opts else 0   # no prefill -> None (first option)
     race_id = c2.selectbox("Race (optional)", race_opts, index=r_idx,
                            format_func=lambda r: "— no specific race / a future race —" if r is None else E.race_label(r))
     race = E.race_by_id(race_id) if race_id else None
@@ -274,7 +274,8 @@ def prediction_view():
     for s in SPECS:
         key = f"f_{s.name}"
         if source.get(s.name) in ("default", "data") and ss.get(key) == ss.get("prefilled", {}).get(s.name):
-            css.append(f".st-key-{key} input {{ color: #9aa0a6 !important; }} .st-key-{key} label p {{ color: #9aa0a6 !important; }}")
+            # number inputs: value + label; checkboxes (pit-lane start): their label text
+            css.append(f".st-key-{key} input {{ color: #9aa0a6 !important; }} .st-key-{key} p {{ color: #9aa0a6 !important; }}")
     st.markdown(f"<style>{''.join(css)}</style>", unsafe_allow_html=True)
 
     flags = {}
@@ -325,6 +326,9 @@ def prediction_view():
                     actual = rows[0] if rows else None
                 ss.pred_result = {"out": out, "row": row, "actual": actual, "driver": E.driver_name(driver_id),
                                   "race": E.race_label(race["id"]) if race else None}
+                log_prediction(ss.session, ss.pred_result["driver"], ss.pred_result["race"], row,
+                               {s.name: ("user" if ss.get(f"f_{s.name}") != ss.get("prefilled", {}).get(s.name) else source.get(s.name))
+                                for s in SPECS if s.kind != "derived"}, out, actual)
     res = ss.pred_result
     if not res:
         return

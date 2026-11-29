@@ -560,7 +560,10 @@ def route(intent: str, slots: dict, text: str, subtype_hint: str | None = None) 
             return pick("race_retirements")
         if _has(t, r"\b(when|where|what date|which circuit|venue|held|take place|took place|round)\b") and not _has(t, r"won|winner|podium"):
             return pick("race_info")
-        if _has(t, r"results|classification|top (10|ten|\d+)|full|finished (fourth|fifth|sixth|\d+th)|order") or (p["limit"] or 0) > 3:
+        if _has(t, r"\b(finish(ed)?|came|was|classified) (last|at the back|at the bottom)\b|\blast (place|finisher|classified)\b"):
+            return pick("race_results", limit=40)       # the whole classification, so the last finisher is in the rows
+        if _has(t, r"results|classification|top (10|ten|\d+)|full|finished (fourth|fifth|sixth|seventh|eighth|ninth|tenth|\d+th)|order") \
+                or (p["limit"] or 0) > 3:
             return pick("race_results", limit=p["limit"] or 10)
         if subtype_hint in ("race_fastest_lap", "race_retirements", "race_info") and not _has(t, r"won|winner|podium"):
             return pick(subtype_hint)

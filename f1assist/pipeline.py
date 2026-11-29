@@ -214,6 +214,27 @@ def log_turn(record: dict):
         f.write(json.dumps(record, ensure_ascii=False, default=str) + "\n")
 
 
+def log_prediction(session: "Session", driver: str, race: str | None, row: dict, sources: dict, out: dict, actual: dict | None):
+    """Log a prediction-view turn (Predict button) with the same fields as a chat turn: the feature row and where each
+    value came from, the pre-race graph facts (template, Cypher, parameters, rows), the explanation prompt and answer,
+    the model, latency and token counts."""
+    pred = out["prediction"]
+    rec = {"ts": dt.datetime.now().isoformat(timespec="seconds"), "session": session.session_id, "kind": "prediction_explanation",
+           "user_message": f"[Predict] {driver}" + (f", {race}" if race else ""), "intent": "podium_prediction",
+           "entities": {"driver": driver, "race": race}, "features": row, "feature_sources": sources,
+           "template": [f["template"] for f in out["facts"]], "cypher": [f["cypher"] for f in out["facts"]],
+           "params": [f["params"] for f in out["facts"]], "results": [f["row"] for f in out["facts"]],
+           "prediction": {"probability": pred["probability"], "podium": pred["podium"], "threshold": pred["threshold"]},
+           "top_contributions": out["shap"].get("contributions"), "actual": actual, "prompt": out["messages"],
+           "answers": [{"model": out["model"], "ok": out["ok"], "text": out["explanation"], "error": out["error"],
+                        "error_detail": out["error_detail"], "latency_s": round(out["latency_s"], 3),
+                        "input_tokens": out["input_tokens"], "output_tokens": out["output_tokens"]}]}
+    try:
+        log_turn(rec)
+    except OSError:
+        pass
+
+
 # ----------------------------------------------------------------------------- main entry point
 def handle(message: str, session: Session, models=(DEFAULT_MODEL_A, DEFAULT_MODEL_B), classifier: str | None = None,
            few_shot: bool = True, prompt_version: int | None = None, call_llm: bool = True) -> Turn:

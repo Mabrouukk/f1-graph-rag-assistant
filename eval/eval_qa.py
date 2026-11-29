@@ -44,6 +44,10 @@ def main():
         if item["expect"] == "refusal":
             ok = final.kind == "refusal" and (not item.get("check_cache_kept") or rec["cache_kept_after_oos"])
             rec.update(stage_ok=ok, failure_stage="" if ok else "intent")
+        elif item["expect"] == "clarify":                # ambiguous name: the assistant must ask, listing every namesake
+            want = {gold_params({"driver": n})["driver_id"] for n in item["clarify_candidates"]}
+            ok = final.kind == "clarify" and bool(s.pending) and want <= set(s.pending.get("candidates", []))
+            rec.update(stage_ok=ok, failure_stage="" if ok else "entity")
         elif item["expect"] == "no_data":
             ok = final.kind == "no_data"
             rec.update(stage_ok=ok, failure_stage="" if ok else ("intent" if final.kind in ("refusal", "rephrase") else "query"))

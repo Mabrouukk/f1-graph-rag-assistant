@@ -25,10 +25,20 @@ NEW_VS_M2 = {"driver_performance": "extends M2 Q1/Q4", "constructor_performance"
              "driver_profile": "new", "podium_prediction": "new", "out_of_scope": "new"}
 
 
-def short(rows, n=2):
+def short(rows, n=2, width=160):
     out = []
     for r in rows[:n]:
-        out.append(", ".join(f"{k}={v}" for k, v in r.items() if not k.endswith("_id") and not isinstance(v, list))[:150])
+        fields, used = [], 0
+        for k, v in r.items():
+            if k.endswith("_id") or isinstance(v, list):
+                continue
+            f = f"{k}={v}"
+            if fields and used + len(f) > width:       # cut between whole fields, never inside a value
+                fields.append("…")
+                break
+            fields.append(f)
+            used += len(f) + 2
+        out.append(", ".join(fields))
     return " | ".join(out) + (f" (+{len(rows) - n} rows)" if len(rows) > n else "")
 
 
@@ -44,7 +54,7 @@ def main():
         elif t.kind == "prediction":
             res = "opens the prediction view, pre-filled: " + t.trace.get("slots", "")
         else:
-            res = t.text[:120]
+            res = t.text if len(t.text) <= 120 else t.text[:120].rsplit(" ", 1)[0] + " …"
         lines.append(f"| {intent} | {ents} | {', '.join(tpls) or '-'} | {hops or '-'} | {NEW_VS_M2[intent]} | {q} | {res.replace('|', '/')} |")
     md = "\n".join(lines)
     open(os.path.join(RESULTS, "question_types.md"), "w").write(md + "\n")

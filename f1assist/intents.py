@@ -307,7 +307,7 @@ def classify_hybrid(text: str, ex: Extraction | None = None, cached_intent: str 
     return IntentResult(None, "hybrid", e.confidence, e.scores, e.reason)
 
 
-DEPLOYED = "hybrid"   # justified in eval/results/intent_comparison.md
+DEPLOYED = "hybrid"   # justified in report §4 (eval/results/intent_summary.json)
 
 
 def classify(text: str, ex: Extraction | None = None, cached_intent: str | None = None, method: str | None = None) -> IntentResult:

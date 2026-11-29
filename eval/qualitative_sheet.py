@@ -32,7 +32,7 @@ def build(version: int):
     ts = load_testset()
     answers = pd.read_csv(os.path.join(RESULTS, f"llm_answers_v{version}.csv"))
     answers = answers[answers["style"] == "few"]
-    items = [i for i in ts["items"] if i["category"] != "empty"]
+    items = [i for i in ts["items"] if i["category"] != "empty" and i["expect"] != "clarify"]   # clarify items have no answer to rate
     rows = []
     for it in items:
         q = " → ".join(it["turns"])

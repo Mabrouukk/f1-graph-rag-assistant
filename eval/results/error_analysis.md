@@ -1,17 +1,17 @@
 # Error analysis
 
-## Pipeline stages on the QA test set (deployed system)
+## QA test set: failures by stage (deployed system)
 
-44 conversations; correct up to retrieval: 100.0%.
-No intent, entity or query failure remains on the 44 conversations (ambiguous names, follow-ups, out-of-scope and empty results included).
+46 conversations; correct up to retrieval: 100.0%.
+No intent, entity or query failure remains on the 46 conversations (ambiguous names, follow-ups, out-of-scope and empty results included).
 
 ## Intent stage on the 66-question intent set
 
-**rule-based** – 11 errors: "On average where did Jenson Button finish at Interlagos?" (driver_performance → circuit_facts); "How many championship races has Spa-Francorchamps staged?" (circuit_facts → season_history); "In what year did Baku first appear on the calendar?" (circuit_facts → season_history); "Who climbed the most places during the 2023 Miami Grand Prix?" (qualifying_grid → race_facts); "How many different drivers took part in the 2017 season?" (season_history → rephrase); "Who moved to a new team between 2022 and 2023?" (season_history → rephrase)
+**rule-based** – 13 errors: "On average where did Jenson Button finish at Interlagos?" (driver_performance → circuit_facts); "How many championship races has Spa-Francorchamps staged?" (circuit_facts → season_history); "In what year did Baku first appear on the calendar?" (circuit_facts → season_history); "Who climbed the most places during the 2023 Miami Grand Prix?" (qualifying_grid → race_facts); "How many different drivers took part in the 2017 season?" (season_history → rephrase); "Who moved to a new team between 2022 and 2023?" (season_history → rephrase)
 
 **embedding (bge-small, masked)** – 12 errors: "Tell me how many races Fernando Alonso won in 2006" (driver_performance → rephrase); "What's Max Verstappen's points tally for the 2021 season?" (driver_performance → rephrase); "Give me Daniel Ricciardo's career podium count" (driver_performance → rephrase); "Pit Alonso against Raikkonen in their Ferrari years" (head_to_head → rephrase); "Rosberg or Hamilton - who had the upper hand in 2016?" (head_to_head → rephrase); "How many times did Leclerc qualify first in 2019?" (qualifying_grid → rephrase)
 
-**hybrid (deployed)** – 1 errors: "Which constructors did Sergio Perez race for?" (driver_profile → rephrase)
+**hybrid (deployed)** – 2 errors: "Which constructors did Sergio Perez race for?" (driver_profile → rephrase); "Who is in charge of the Mercedes team right now?" (out_of_scope → driver_profile)
 
 ## LLM stage (same rows for every model)
 
@@ -62,10 +62,20 @@ No intent, entity or query failure remains on the 44 conversations (ambiguous na
 
 | Stage | Example | Cause | Fix |
 |---|---|---|---|
-| entity | "What was Ferrari's points haul in 2022?" → classified as driver_performance; "Count Red Bull's victories" → rephrase | the possessive `'s` was kept, so "ferrari's" did not match the team alias | possessives stripped in `norm()`; intent accuracy rose (rules 0.758→0.833, embedding 0.758→0.818, hybrid 0.939→0.985) |
+| entity | "What was Ferrari's points haul in 2022?" → classified as driver_performance; "Count Red Bull's victories" → rephrase | the possessive `'s` was kept, so "ferrari's" did not match the team alias | possessives stripped in `norm()`; intent accuracy rose (rules 0.758→0.833, embedding 0.758→0.818, hybrid 0.939→0.985, on the original version of the 66-question set) |
 | entity | "Compare Hamilton and Rosberg as teammates" → clarification (Nico or Keke?) | surname shared by two drivers | context narrowing: a namesake must share seasons with the other driver named (Keke never raced with Hamilton) |
 | entity | "Who won the race at the Red Bull Ring in 2020?" → team Red Bull | team aliases were matched before circuit names | multi-word circuit names are matched before team aliases |
 | entity | "Which driver gained the most places…" → matched the 1950s driver *Paddy Driver* | surnames that are also English words | such surnames only match when capitalised mid-sentence |
 | intent | "How many points did **he** score in 2019?" → constructor_performance | the pronoun was invisible to the embedding | pronouns he/his/him are masked as DRIVER |
 | entity | "Verstappen vs Perez in 2023" inherited *Silverstone* from an earlier turn | a two-driver comparison looked like a short follow-up | a message naming two drivers is never a follow-up; prompts only list the slots the template uses |
+| query | "Who finished last in the 2020 Italian Grand Prix?" → `race_results` with only the podium rows, so the last finisher was not in the context | only "top N", "results" and "finished fourth…sixth" widened the template's `$limit`; every other race question got the podium | "finished last / at the back" now returns the whole classification (`LIMIT 40`); seventh–tenth widen it too; regression test in `tests/` |
 | hallucination | follow-up "And in 2020?" answered with "the 2020 French Grand Prix fastest lap" (gpt-oss, few-shot v1) | elliptical question + the last few-shot example was about a fastest lap | prompt v2: standalone rewrite of follow-ups, few-shot order changed (see before/after) |
+
+### Failures found by probing the final system (not fixed, listed under the limitations)
+
+| Stage | Example | Cause |
+|---|---|---|
+| query | "Which driver scored the most points at Monza?" → `circuit_info` (location, races held) | the intent is right, but there is no points-at-a-circuit ranking template; `circuit_top_winners` ranks by wins, and the router falls back to `circuit_info` |
+| intent | "What was Verstappen's average finishing position in 2023?" → qualifying_grid | "average … position" is closer to the qualifying patterns and examples than to "finish" |
+| entity | "When was Fittipaldi born?" → the constructor Fittipaldi's record | "Fittipaldi" is a team name and the surname of four drivers; team names are matched first, so no driver is extracted and no clarification is asked |
+| intent | "Who won the 2021 championship?" → race_facts, then asks "which race?" | "who won" + a year looks like a race question; the season patterns expect "led the championship" or "points leader" |
