@@ -12,7 +12,6 @@ sent zero-shot and few-shot. Metrics:
 """
 import argparse
 import json
-import math
 import os
 
 import pandas as pd

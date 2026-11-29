@@ -13,14 +13,14 @@ import os
 import re
 import time
 import uuid
-from dataclasses import asdict, dataclass, field
+from dataclasses import dataclass, field
 
 from . import entities as E
 from .config import DEFAULT_MODEL_A, DEFAULT_MODEL_B, DEFAULT_PROMPT_VERSION, LOG_DIR, PROMPT_VERSION, ZERO_SHOT_MODELS
 from .intents import INTENTS, classify, is_followup, rule_scores
 from .kg import get_kg
 from .llm import API_ERROR, build_messages, chat, fallback_text
-from .templates import SUBGRAPH, T, route
+from .templates import SUBGRAPH, route
 
 REFUSAL = ("I don't have the knowledge to answer that. I can only answer questions that the Formula 1 knowledge graph "
            "(championship races 1950-2024: results, qualifying, pit stops, drivers, teams, circuits) can answer, "

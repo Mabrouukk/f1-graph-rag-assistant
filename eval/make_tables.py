@@ -1,6 +1,5 @@
 """Builds the 'question types and examples' table of the report (eval/results/question_types.md) and the
 template catalogue (eval/results/templates.md) by running one example per intent through the pipeline."""
-import json
 import os
 
 from common import RESULTS

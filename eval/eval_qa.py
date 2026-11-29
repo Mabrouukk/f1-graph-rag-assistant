@@ -11,7 +11,7 @@ import pandas as pd
 
 from common import RESULTS, gold_params, load_testset
 from f1assist.kg import get_kg
-from f1assist.pipeline import Session, entities_text, handle
+from f1assist.pipeline import Session, handle
 from f1assist.templates import T
 
 ID_KEYS = ["driver_id", "driver2_id", "constructor_id", "circuit_id", "race_id", "year_from", "year_to"]
