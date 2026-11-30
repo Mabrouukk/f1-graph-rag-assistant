@@ -157,7 +157,7 @@ RULES = {
     "qualifying_grid": [(r"\bpoles?\b|\bpole ?positions?\b|\bpole ?sitter\b|\bqualif\w*\b|\bq[123]\b", 3),
                         (r"\bfront row\b|\bgrid\b|\bplaces gained\b|\bgain(ed)?\b.*\b(places|positions)\b|\bmade up\b.*\bpositions\b|\bpositions? (gained|made up)\b|\bstarted (from|on)\b", 3)],
     "head_to_head": [(r"\b(vs\.?|versus|against|compare\w*|comparison|head ?to ?head|ahead more often|beat (whom|more)|who was better|better than|outperform\w*|teammate battle)\b", 3)],
-    "driver_profile": [(r"\b(born|birthday|date of birth|how old|age|nationality|nationalities|where is \w+ from|debut|debuted|first (f1 )?race|last (f1 )?race|final race|car number|race number|driver code|which teams has|teams has|driven for|drove for|raced for|tell me about|who is)\b", 3),
+    "driver_profile": [(r"\b(born|birthday|date of birth|how old|age|nationality|nationalities|where is \w+ from|debut|debuted|first (f1 )?race|last (f1 )?race|final race|car number|race number|driver code|which teams has|teams has|driven for|drove for|raced for)\b", 3),
                        (r"\bhow many seasons\b", 2)],
     "circuit_facts": [(r"\b(where is|located|location|which country|what country|in which city|held at|hosted|host(ed)? at|took place at|races? (held )?at|first race at|last race at|the circuit|the track)\b", 2),
                       (r"\bhow many (races|grands? prix|times)\b.*\b(held|hosted|at)\b", 2)],
@@ -202,6 +202,8 @@ def rule_scores(text: str, ex: Extraction) -> dict:
         s["constructor_performance"] += 2
     if nd == 1 and not ex.race_names:
         s["driver_performance"] += 1
+    if nd >= 1 and re.search(r"\b(tell me about|who is)\b", t):
+        s["driver_profile"] += 3      # "who is ..." asks for a driver's profile only when a driver is named
     if re.search(r"\b(which|what) (driver|drivers)\b.*\b(most|fewest)\b", t) and nd == 0:
         s["driver_performance"] += 1
     if s["podium_prediction"] and nd == 0 and not re.search(r"predict|model", t):
@@ -220,11 +222,12 @@ def classify_rules(text: str, ex: Extraction | None = None, cached_intent: str |
     s = rule_scores(text, ex)
     best = max(s.values())
     followup = is_followup(text, ex)
+    if not has_f1_signal(text, ex) and not (cached_intent and followup):
+        # no F1 entity and no F1 word: outside Formula 1, whatever generic pattern matched ("who is ...")
+        return IntentResult("out_of_scope", "rules", 1.0, s, "no Formula 1 entity or vocabulary in the message")
     if best <= 0:
         if cached_intent and followup:
             return IntentResult(cached_intent, "rules", 1.0, s, "follow-up without a new intent keeps the cached intent", True)
-        if not has_f1_signal(text, ex):
-            return IntentResult("out_of_scope", "rules", 1.0, s, "no Formula 1 entity or vocabulary in the message")
         return IntentResult(None, "rules", 0.0, s, "no intent pattern matched")
     if cached_intent and followup and s.get(cached_intent, 0) == best:
         return IntentResult(cached_intent, "rules", 1.0, s, "follow-up", True)

@@ -11,9 +11,9 @@ those facts into sentences.
 
 | Member | ID | Part owned |
 |---|---|---|
-| Zain Abdullah | 58-0726 | 1 – Intent classification and entity extraction (`f1assist/intents.py`, `f1assist/entities.py`, `f1assist/gazetteer.py`, `eval/intent_testset.csv`, `eval/eval_intents.py`) |
+| Mahmoud Ahmed Mabrouk Ghobashy | 58-2432 | 1 – Intent classification and entity extraction (`f1assist/intents.py`, `f1assist/entities.py`, `f1assist/gazetteer.py`, `eval/intent_testset.csv`, `eval/eval_intents.py`) |
 | Marawan Lasheen | 58-6465 | 2 – Graph retrieval (`f1assist/templates.py`), podium prediction and explanation (`f1assist/prediction/`), QA test set and error analysis (`eval/qa_testset.json`, `eval/eval_qa.py`) |
-| Mahmoud Ahmed Mabrouk Ghobashy | 58-2432 | 3 – LLM layer: grounded-answer prompt, model comparison, zero- vs few-shot, metrics, before/after improvement (`f1assist/llm.py`, `eval/eval_llm.py`, `eval/eval_explanations.py`, `eval/common.py`, `eval/qualitative_sheet.py`) |
+| Zain Abdullah | 58-0726 | 3 – LLM layer: grounded-answer prompt, model comparison, zero- vs few-shot, metrics, before/after improvement (`f1assist/llm.py`, `eval/eval_llm.py`, `eval/eval_explanations.py`, `eval/common.py`, `eval/qualitative_sheet.py`) |
 | Omar Salah | 58-6370 | 4 – Session state and integration: entity cache, follow-ups, clarification turns, logging and retrieval trace (`f1assist/pipeline.py`), Streamlit app and manual-input validation (`app/streamlit_app.py`, `f1assist/prediction/features.py`) |
 
 ## How a question flows through the system
@@ -100,7 +100,7 @@ Without an API key the app still works: both answer columns show "API connection
 ### Tests and evaluation
 
 ```bash
-pytest -q                              # 17 checks: entities, intents, follow-ups, templates, fallback, model + validation, prediction view
+pytest -q                              # 19 checks: entities, intents, follow-ups, templates, fallback, model + validation, prediction view
 cd eval
 python eval_intents.py                 # Part 1: rule-based vs embedding vs hybrid, accuracy + confusion matrices
 python eval_qa.py                      # Part 2: QA test set through the pipeline, stage-level error analysis

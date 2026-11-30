@@ -7,9 +7,9 @@ subtitle: "ACL Milestone 3 · German University in Cairo · Dr. Nourhan Ehab"
 
 | Part | Owner |
 |---|---|
-| 1 – Intent classification and entity extraction | Zain Abdullah (58-0726) |
+| 1 – Intent classification and entity extraction | Mahmoud Ahmed Mabrouk Ghobashy (58-2432) |
 | 2 – Graph retrieval, podium prediction and explanation, QA test set, error analysis | Marawan Lasheen (58-6465) |
-| 3 – LLM layer, model comparison, zero/few-shot, metrics, before/after | Mahmoud Ahmed Mabrouk Ghobashy (58-2432) |
+| 3 – LLM layer, model comparison, zero/few-shot, metrics, before/after | Zain Abdullah (58-0726) |
 | 4 – Session state, follow-ups, clarification, logging, Streamlit app, input validation | Omar Salah (58-6370) |
 
 # 1. Overview
@@ -89,11 +89,11 @@ The sidebar shows the cache, and every answer shows the entities it used.
 | Approach                                 | Accuracy   | Asked to rephrase   | Accuracy when answering   |   ms / question |
 |:-----------------------------------------|:-----------|:--------------------|:--------------------------|----------------:|
 | rule-based                               | 80.3%      | 3.0%                | 82.8%                     |             0.5 |
-| embedding (bge-small, masked)            | 81.8%      | 18.2%               | 100.0%                    |            75.5 |
-| hybrid (deployed)                        | 97.0%      | 1.5%                | 98.5%                     |             6.3 |
-| embedding (bge-small, NOT masked)        | 50.0%      | 33.3%               | 75.0%                     |             8   |
-| embedding (all-MiniLM-L6-v2, masked)     | 80.3%      | 13.6%               | 93.0%                     |            20.5 |
-| embedding (bge-small, masked, no margin) | 92.4%      | 1.5%                | 93.8%                     |             5.9 |
+| embedding (bge-small, masked)            | 81.8%      | 18.2%               | 100.0%                    |            64.3 |
+| hybrid (deployed)                        | 97.0%      | 1.5%                | 98.5%                     |             5.8 |
+| embedding (bge-small, NOT masked)        | 50.0%      | 33.3%               | 75.0%                     |             7.5 |
+| embedding (all-MiniLM-L6-v2, masked)     | 80.3%      | 13.6%               | 93.0%                     |            15.3 |
+| embedding (bge-small, masked, no margin) | 92.4%      | 1.5%                | 93.8%                     |             5.8 |
 
 ![Confusion matrix – rule-based classifier (rows = true intent; last column "rephrase" = asked the user to rephrase).](figures/intent_cm_rule_based.png)
 
@@ -103,7 +103,7 @@ The sidebar shows the cache, and every answer shows the entities it used.
 
 Confusion matrices of all three approaches: `report/figures/intent_cm_rule_based.png`, `intent_cm_embedding.png`, `intent_cm_hybrid.png` (CSV in `eval/results/intent_confusion_*.csv`). Per-class recall of the hybrid: driver_performance 1.00, constructor_performance 1.00, head_to_head 1.00, race_facts 1.00, circuit_facts 1.00, qualifying_grid 1.00, pit_stops 1.00, season_history 1.00, driver_profile 0.83, podium_prediction 1.00, out_of_scope 0.83.
 
-**Which one is deployed and why.** The rule-based classifier almost always answers, but it is wrong about one time in six. The embedding classifier is never wrong when it answers (100.0%), but it abstains on 18.2% of the questions. The two fail on *different* questions. We therefore deploy the **hybrid**: the embedding decision, plus the rule result *only when the embedding abstains and the rules match with confidence (score ≥ 2)*. It reaches 97.0% accuracy. Its one wrong answer ("Who is in charge of the Mercedes team right now?" → driver_profile instead of out of scope) is harmless in practice: no driver is named, so the assistant asks which driver is meant instead of answering. The ablation rows justify two design choices: masking the entities (without it the embedding drops to 50.0%) and the choice of model (MiniLM-L6 scores 80.3%).
+**Which one is deployed and why.** The rule-based classifier almost always answers, but it is wrong about one time in six. The embedding classifier is never wrong when it answers (100.0%), but it abstains on 18.2% of the questions. The two fail on *different* questions. We therefore deploy the **hybrid**: the embedding decision, plus the rule result *only when the embedding abstains and the rules match with confidence (score ≥ 2)*. It reaches 97.0% accuracy. Its one wrong answer ("Who is in charge of the Mercedes team right now?" → constructor_performance instead of out of scope) is a real miss: the phrase "in charge of" is not among the out-of-scope patterns, so the assistant returns Mercedes' record from the graph instead of refusing. The answer is still grounded in retrieved rows, but it does not answer the question. The ablation rows justify two design choices: masking the entities (without it the embedding drops to 50.0%) and the choice of model (MiniLM-L6 scores 80.3%).
 
 # 5. LLM layer
 
@@ -300,7 +300,7 @@ No intent, entity or query failure remains on the 46 conversations (ambiguous na
 
 **embedding (bge-small, masked)** – 12 errors: "Tell me how many races Fernando Alonso won in 2006" (driver_performance → rephrase); "What's Max Verstappen's points tally for the 2021 season?" (driver_performance → rephrase); "Give me Daniel Ricciardo's career podium count" (driver_performance → rephrase); "Pit Alonso against Raikkonen in their Ferrari years" (head_to_head → rephrase); "Rosberg or Hamilton - who had the upper hand in 2016?" (head_to_head → rephrase); "How many times did Leclerc qualify first in 2019?" (qualifying_grid → rephrase)
 
-**hybrid (deployed)** – 2 errors: "Which constructors did Sergio Perez race for?" (driver_profile → rephrase); "Who is in charge of the Mercedes team right now?" (out_of_scope → driver_profile)
+**hybrid (deployed)** – 2 errors: "Which constructors did Sergio Perez race for?" (driver_profile → rephrase); "Who is in charge of the Mercedes team right now?" (out_of_scope → constructor_performance)
 
 ### LLM stage (same rows for every model)
 
@@ -374,6 +374,7 @@ No intent, entity or query failure remains on the 46 conversations (ambiguous na
 
 * **Possessives broke entity matching** ("Ferrari's", "Verstappen's"). Fixed in `norm()`; intent accuracy rose from 75.8% / 75.8% / 93.9% to 83.3% / 81.8% / 98.5% (rules / embedding / hybrid, on the original version of the labelled set).
 * **Last-finisher questions retrieved only the podium** (query stage). "Who finished last in the 2020 Italian Grand Prix?" was routed to `race_results` with `LIMIT 3`, so the answer was not in the rows. Phrases such as "finished last" now return the whole classification; a regression test covers it.
+* **Generic "who is …" questions were routed to driver profiles** (intent stage). "Who is the best footballer in the world?" made the embedding abstain; the rules then matched "who is", a driver_profile pattern, and the assistant asked "Which driver do you mean?" instead of refusing. Two changes: the rules return out of scope whenever a message has no Formula 1 entity and no Formula 1 word, and "who is" / "tell me about" count for driver_profile only when a driver is named. Non-F1 "who is" questions are now refused, and "Tell me about Monaco" goes to circuit_facts instead of driver_profile. Accuracy on the labelled set did not change (80.3% / 81.8% / 97.0% rules / embedding / hybrid): the one labelled item affected ("Who is in charge of the Mercedes team?") names a team, so it moved from driver_profile to constructor_performance and is still wrong.
 * **Entity masking for the embedding classifier.** Without masking, named entities dominate the similarity and accuracy falls to 50.0%.
 * **Hybrid classifier.** Combines the embedding's precision with the coverage of the rules.
 * **Context narrowing for ambiguous surnames** ("Hamilton and Rosberg" → Nico), and circuit names matched before team aliases ("Red Bull Ring").

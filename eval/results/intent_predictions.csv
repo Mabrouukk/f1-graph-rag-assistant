@@ -64,4 +64,4 @@ How much is Lewis Hamilton paid by Ferrari?,out_of_scope,out_of_scope,rephrase,o
 Which tyre compound did Verstappen start the 2023 Dutch Grand Prix on?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope
 Who won the 2024 Sprint in China?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,rephrase,out_of_scope,out_of_scope
 Will it rain at the next race in Spa?,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope,out_of_scope
-Who is in charge of the Mercedes team right now?,out_of_scope,driver_profile,rephrase,driver_profile,season_history,rephrase,rephrase
+Who is in charge of the Mercedes team right now?,out_of_scope,constructor_performance,rephrase,constructor_performance,season_history,rephrase,rephrase

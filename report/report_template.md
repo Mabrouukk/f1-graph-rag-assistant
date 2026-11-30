@@ -7,9 +7,9 @@ subtitle: "ACL Milestone 3 · German University in Cairo · Dr. Nourhan Ehab"
 
 | Part | Owner |
 |---|---|
-| 1 – Intent classification and entity extraction | Zain Abdullah (58-0726) |
+| 1 – Intent classification and entity extraction | Mahmoud Ahmed Mabrouk Ghobashy (58-2432) |
 | 2 – Graph retrieval, podium prediction and explanation, QA test set, error analysis | Marawan Lasheen (58-6465) |
-| 3 – LLM layer, model comparison, zero/few-shot, metrics, before/after | Mahmoud Ahmed Mabrouk Ghobashy (58-2432) |
+| 3 – LLM layer, model comparison, zero/few-shot, metrics, before/after | Zain Abdullah (58-0726) |
 | 4 – Session state, follow-ups, clarification, logging, Streamlit app, input validation | Omar Salah (58-6370) |
 
 # 1. Overview
@@ -83,7 +83,7 @@ The sidebar shows the cache, and every answer shows the entities it used.
 
 {{INTENT_CM_NOTE}}
 
-**Which one is deployed and why.** The rule-based classifier almost always answers, but it is wrong about one time in six. The embedding classifier is never wrong when it answers ({{EMB_PREC}}), but it abstains on {{EMB_ABST}} of the questions. The two fail on *different* questions. We therefore deploy the **hybrid**: the embedding decision, plus the rule result *only when the embedding abstains and the rules match with confidence (score ≥ 2)*. It reaches {{HYB_ACC}} accuracy. Its one wrong answer ("Who is in charge of the Mercedes team right now?" → driver_profile instead of out of scope) is harmless in practice: no driver is named, so the assistant asks which driver is meant instead of answering. The ablation rows justify two design choices: masking the entities (without it the embedding drops to {{NOMASK_ACC}}) and the choice of model (MiniLM-L6 scores {{MINILM_ACC}}).
+**Which one is deployed and why.** The rule-based classifier almost always answers, but it is wrong about one time in six. The embedding classifier is never wrong when it answers ({{EMB_PREC}}), but it abstains on {{EMB_ABST}} of the questions. The two fail on *different* questions. We therefore deploy the **hybrid**: the embedding decision, plus the rule result *only when the embedding abstains and the rules match with confidence (score ≥ 2)*. It reaches {{HYB_ACC}} accuracy. Its one wrong answer ("Who is in charge of the Mercedes team right now?" → constructor_performance instead of out of scope) is a real miss: the phrase "in charge of" is not among the out-of-scope patterns, so the assistant returns Mercedes' record from the graph instead of refusing. The answer is still grounded in retrieved rows, but it does not answer the question. The ablation rows justify two design choices: masking the entities (without it the embedding drops to {{NOMASK_ACC}}) and the choice of model (MiniLM-L6 scores {{MINILM_ACC}}).
 
 # 5. LLM layer
 
@@ -199,6 +199,7 @@ It must say what pushed the estimate up and down and by roughly how much, stay r
 
 * **Possessives broke entity matching** ("Ferrari's", "Verstappen's"). Fixed in `norm()`; intent accuracy rose from {{INTENT_RUN1}} to 83.3% / 81.8% / 98.5% (rules / embedding / hybrid, on the original version of the labelled set).
 * **Last-finisher questions retrieved only the podium** (query stage). "Who finished last in the 2020 Italian Grand Prix?" was routed to `race_results` with `LIMIT 3`, so the answer was not in the rows. Phrases such as "finished last" now return the whole classification; a regression test covers it.
+* **Generic "who is …" questions were routed to driver profiles** (intent stage). "Who is the best footballer in the world?" made the embedding abstain; the rules then matched "who is", a driver_profile pattern, and the assistant asked "Which driver do you mean?" instead of refusing. Two changes: the rules return out of scope whenever a message has no Formula 1 entity and no Formula 1 word, and "who is" / "tell me about" count for driver_profile only when a driver is named. Non-F1 "who is" questions are now refused, and "Tell me about Monaco" goes to circuit_facts instead of driver_profile. Accuracy on the labelled set did not change ({{INTENT_RUN2}} rules / embedding / hybrid): the one labelled item affected ("Who is in charge of the Mercedes team?") names a team, so it moved from driver_profile to constructor_performance and is still wrong.
 * **Entity masking for the embedding classifier.** Without masking, named entities dominate the similarity and accuracy falls to {{NOMASK_ACC}}.
 * **Hybrid classifier.** Combines the embedding's precision with the coverage of the rules.
 * **Context narrowing for ambiguous surnames** ("Hamilton and Rosberg" → Nico), and circuit names matched before team aliases ("Red Bull Ring").

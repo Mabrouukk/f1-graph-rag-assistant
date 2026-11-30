@@ -11,7 +11,7 @@ No intent, entity or query failure remains on the 46 conversations (ambiguous na
 
 **embedding (bge-small, masked)** – 12 errors: "Tell me how many races Fernando Alonso won in 2006" (driver_performance → rephrase); "What's Max Verstappen's points tally for the 2021 season?" (driver_performance → rephrase); "Give me Daniel Ricciardo's career podium count" (driver_performance → rephrase); "Pit Alonso against Raikkonen in their Ferrari years" (head_to_head → rephrase); "Rosberg or Hamilton - who had the upper hand in 2016?" (head_to_head → rephrase); "How many times did Leclerc qualify first in 2019?" (qualifying_grid → rephrase)
 
-**hybrid (deployed)** – 2 errors: "Which constructors did Sergio Perez race for?" (driver_profile → rephrase); "Who is in charge of the Mercedes team right now?" (out_of_scope → driver_profile)
+**hybrid (deployed)** – 2 errors: "Which constructors did Sergio Perez race for?" (driver_profile → rephrase); "Who is in charge of the Mercedes team right now?" (out_of_scope → constructor_performance)
 
 ## LLM stage (same rows for every model)
 

@@ -86,6 +86,13 @@ def test_out_of_scope_keeps_cache_and_has_no_trace():
     assert s.cache.get("driver_id")
 
 
+def test_generic_who_is_question_is_refused_not_a_driver_profile():
+    s = Session()
+    assert handle("Who is the best footballer in the world?", s, call_llm=False).kind == "refusal"
+    assert handle("Who is Lewis Hamilton?", s, call_llm=False).trace["intent"] == "driver_profile"
+    assert handle("Tell me about Monaco", s, call_llm=False).trace["intent"] == "circuit_facts"
+
+
 def test_clarification_turn():
     s = Session()
     assert handle("How many wins did Schumacher get?", s, call_llm=False).kind == "clarify"

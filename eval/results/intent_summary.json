@@ -24,7 +24,7 @@
     "accuracy": 0.8182,
     "abstained": 0.1818,
     "accuracy_when_answering": 1.0,
-    "ms_per_question": 75.5,
+    "ms_per_question": 64.3,
     "per_class_recall": {
       "driver_performance": 0.5,
       "constructor_performance": 1.0,
@@ -44,7 +44,7 @@
     "accuracy": 0.9697,
     "abstained": 0.0152,
     "accuracy_when_answering": 0.9846,
-    "ms_per_question": 6.3,
+    "ms_per_question": 5.8,
     "per_class_recall": {
       "driver_performance": 1.0,
       "constructor_performance": 1.0,
@@ -64,7 +64,7 @@
     "accuracy": 0.5,
     "abstained": 0.3333,
     "accuracy_when_answering": 0.75,
-    "ms_per_question": 8.0,
+    "ms_per_question": 7.5,
     "per_class_recall": {
       "driver_performance": 0.3333333333333333,
       "constructor_performance": 0.6666666666666666,
@@ -84,7 +84,7 @@
     "accuracy": 0.803,
     "abstained": 0.1364,
     "accuracy_when_answering": 0.9298,
-    "ms_per_question": 20.5,
+    "ms_per_question": 15.3,
     "per_class_recall": {
       "driver_performance": 1.0,
       "constructor_performance": 0.5,
@@ -104,7 +104,7 @@
     "accuracy": 0.9242,
     "abstained": 0.0152,
     "accuracy_when_answering": 0.9385,
-    "ms_per_question": 5.9,
+    "ms_per_question": 5.8,
     "per_class_recall": {
       "driver_performance": 0.6666666666666666,
       "constructor_performance": 1.0,
