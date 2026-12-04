@@ -221,3 +221,14 @@ def test_last_finisher_question_retrieves_whole_classification():
     rows = t.trace["rows"]
     assert t.trace["template"] == "race_results" and len(rows) > 3
     assert rows[-1]["finish_position"] == max(r["finish_position"] for r in rows)
+
+
+def test_race_answer_has_a_subgraph():
+    t = _run("Who won the 2019 German Grand Prix?")[0]
+    assert t.trace["graph"] and t.trace["graph"]["nodes"] and t.trace["graph"]["edges"]
+
+
+def test_explanation_prompt_spells_out_grid_vs_quali_sign():
+    """Browser test: 'grid minus qualifying = -2' was read as 'two places behind'. v4 states the direction in words."""
+    from f1assist.prediction.explain import _fmt_plain
+    assert "AHEAD" in _fmt_plain("grid_vs_quali", -2) and "BEHIND" in _fmt_plain("grid_vs_quali", 5)

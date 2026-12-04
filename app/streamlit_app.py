@@ -47,6 +47,20 @@ for _k in list(ss.keys()):
         ss[_k] = ss[_k]
 
 
+@st.cache_resource(show_spinner="Loading the intent model and the knowledge-graph gazetteer (first start only, about 15 s)…")
+def warm_up():
+    """Load the embedding model and the gazetteer once at start-up instead of during the user's first question."""
+    try:
+        from f1assist.intents import classify
+        classify("How many wins did Hamilton have in 2019?")
+    except Exception:  # noqa: BLE001  - graph down: the chat will say so on the first question
+        pass
+    return True
+
+
+warm_up()
+
+
 @st.cache_resource(show_spinner=False)
 def kg_ok():
     from f1assist.kg import get_kg
@@ -70,7 +84,7 @@ with st.sidebar:
                                   index=["hybrid", "embedding", "rules"].index(DEPLOYED),
                                   help="hybrid = deployed (embedding similarity, rule fallback when it abstains)")
         few_shot = st.toggle("Few-shot grounded prompt", value=True, help="allam-2-7b is always prompted zero-shot (see the evaluation)")
-    st.markdown("### Entity cache")
+    st.markdown("### Entity cache (chat)")
     cache = ss.session.cache_view()
     if cache:
         st.table(pd.DataFrame({"slot": list(cache), "value": [str(v) for v in cache.values()]}).set_index("slot"))
@@ -164,15 +178,15 @@ def render_trace(tr):
         if tr.get("graph"):
             render_graph_section(tr["graph"])
         elif tr.get("rows"):
-            st.markdown("**Result value** (aggregation, not a subgraph):")
+            # aggregations (counts, sums, averages) have no single path to draw: show the computed values in full
+            st.markdown("**Result value** (an aggregation over many results, so there is no single subgraph to draw):")
             row = tr["rows"][0]
-            cols = st.columns(min(4, max(1, len(row))))
-            shown = [(k, v) for k, v in row.items() if not isinstance(v, list) and not k.endswith("_id")][:8]
-            for i, (k, v) in enumerate(shown):
-                cols[i % len(cols)].metric(k.replace("_", " "), v if v is not None else "—")
+            shown = [(k, v) for k, v in row.items() if not isinstance(v, list) and not k.endswith("_id")][:10]
+            st.markdown("| " + " | ".join(k.replace("_", " ") for k, _ in shown) + " |\n|" + "---|" * len(shown) + "\n| " +
+                        " | ".join("—" if v is None else str(v) for _, v in shown) + " |")
         if tr.get("cypher"):
             st.markdown("**Cypher query**")
-            st.code(tr["cypher"], language="cypher")
+            st.code(tr["cypher"], language="cypher", wrap_lines=True)
             st.markdown("**Parameters**")
             st.json(tr.get("params", {}), expanded=False)
         if tr.get("rows") is not None:
@@ -239,6 +253,8 @@ def chat_view():
 
 
 # ------------------------------------------------------------------ prediction view
+FLAG_SHORT = {"debut": "Driver debut", "team_debut": "Team's first race", "round1": "Round 1 of the season"}
+
 def prediction_view():
     from f1assist.prediction import model as PM
     from f1assist.prediction.explain import explain
@@ -264,7 +280,7 @@ def prediction_view():
     if ss.get("pred_race") not in race_opts:
         ss["pred_race"] = None
 
-    c1, c2, c3 = st.columns([1.2, 1.4, 1])
+    c1, c2, c3 = st.columns([1.5, 1.6, 0.7])
     driver_id = c1.selectbox("Driver", driver_ids, key="pred_driver", format_func=E.describe_driver)
     race_id = c2.selectbox("Race (optional)", race_opts, key="pred_race",
                            format_func=lambda r: "— no specific race / a future race —" if r is None else E.race_label(r))
@@ -273,7 +289,7 @@ def prediction_view():
     chat = pre if (pre.get("driver_id") == driver_id and pre.get("race_id") == race_id) else {}
     load_key = (driver_id, race_id, chat.get("grid_pos"), chat.get("quali_pos"), bool(chat.get("pit_lane_start")))
     # (re)load whenever the driver or race changes, so the features always belong to the selected pair
-    reset = c3.button("Reset to data", width="stretch", help="Discard your edits and reload the values for this driver and race")
+    reset = c3.button("Reset to data", width="stretch", help="Discard the edits made in this form and reload the values for this driver and race. Details from your chat message (e.g. the grid slot) are kept: they count as supplied by you.")
     if reset or ss.get("form_loaded_for") != load_key:
         values, source, flags, info = prefill(driver_id, race, chat.get("constructor_id"), chat.get("grid_pos"),
                                               chat.get("quali_pos"), bool(chat.get("pit_lane_start")))
@@ -304,7 +320,7 @@ def prediction_view():
     flags = {}
     fcols = st.columns(3)
     for i, (k, lab) in enumerate(NA_FLAGS.items()):
-        flags[k] = fcols[i].checkbox(lab, key=f"flag_{k}")
+        flags[k] = fcols[i].checkbox(FLAG_SHORT.get(k, lab), key=f"flag_{k}", help=lab)
     groups = {}
     for s in SPECS:
         groups.setdefault(s.group, []).append(s)
@@ -373,19 +389,21 @@ def prediction_view():
         m3.metric("Actual finish", f"P{fp}" + (" 🏆" if fp and fp <= 3 else "") if fp else "—", help=a.get("status"))
     else:
         m3.metric("Actual finish", "unknown", help="race not in the knowledge graph (or no race selected)")
-    left, right = st.columns([1.1, 1])
+    # explanation first (full width), then the plots at full width so their labels stay readable
+    right = st.container()
+    left = st.container()
     with left:
         tab1, tab2 = st.tabs(["SHAP (local)", "LIME (local)"])
         with tab1:
             import shap
-            fig = plt.figure(figsize=(7.5, 5))
+            fig = plt.figure(figsize=(10, 5.5))
             shap.plots.waterfall(out["shap"]["explanation"], max_display=10, show=False)
             plt.title(f"SHAP waterfall – {res['driver']}" + (f", {res['race']}" if res["race"] else ""), fontsize=10)
             st.pyplot(plt.gcf(), clear_figure=True)
             st.caption("Probability units; starts at the average prediction on the background rows (base value). Same permutation-SHAP setup as Milestone 1.")
         with tab2:
             w = pd.DataFrame(out["lime"]["weights"], columns=["condition", "weight"]).iloc[::-1]
-            fig, ax = plt.subplots(figsize=(7.5, 4.5))
+            fig, ax = plt.subplots(figsize=(10, 5))
             ax.barh(w["condition"], w["weight"], color=["#2a78d6" if v > 0 else "#e34948" for v in w["weight"]])
             ax.axvline(0, color="#898781", linewidth=1)
             ax.set_xlabel("LIME weight")
@@ -398,7 +416,7 @@ def prediction_view():
         st.write(out["explanation"])
         if out.get("unsupported_numbers"):
             st.warning("Grounding check: " + ", ".join(map(str, out["unsupported_numbers"][:6])) +
-                       " is not in the model output or the graph facts given to the language model.")
+                       " is not in what the language model was given (features, SHAP values, graph facts). Trust the plot and the facts below.")
         st.caption("Contributions show what the model relies on – they are not causes of a podium.")
         with st.expander("Pre-race graph facts used (strictly before the race date)"):
             if not out["facts"]:

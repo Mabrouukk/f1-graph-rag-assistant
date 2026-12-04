@@ -100,7 +100,7 @@ Without an API key the app still works: both answer columns show "API connection
 ### Tests and evaluation
 
 ```bash
-pytest -q                              # 40 checks on the real graph: entities, intents, routing regressions, follow-ups, clarifications,
+pytest -q                              # 42 checks on the real graph: entities, intents, routing regressions, follow-ups, clarifications,
                                        # templates, fallback, graph-down message, grounding check, model + validation, prediction view
 cd eval
 python eval_intents.py                 # Part 1: rule-based vs embedding vs hybrid, accuracy + confusion matrices
@@ -129,7 +129,7 @@ LLM calls are cached in `eval/results/llm_cache.jsonl`, so re-running the script
 | Held-out QA set, 26 conversations written after the fixes | **88.5% on the first run** (3 failures, then fixed: 100%) |
 | Grounded answers, 36 answerable items × 4 models | gpt-oss-20b, gpt-oss-120b, Qwen 27B: **faithfulness 100%**, correctness 93–99%, say "not in the data" for 4/4 insufficient-context questions; ALLaM-7B is the least faithful (72% with the deployed prompt v3, zero-shot) |
 | Zero- vs few-shot | v1 few-shot hurt the gpt-oss models (copied an example on follow-ups); the v2 fixes made few-shot the best setting for them (gpt-oss-20b 98.6%); the 7B model copies example entities, so it is prompted zero-shot |
-| Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; the plain-language prompts are shorter and more precise but name fewer contributors; v4 (facts as sentences, direction rules) is deployed for gpt-oss-20b and Qwen (every number grounded, all directions right), v3 for the others |
+| Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; the plain-language prompts are shorter and more precise but name fewer contributors; v4 (facts as sentences, signed values spelled out, direction rules) is deployed for the three larger models (every number grounded, all directions right), v3 for ALLaM |
 | Qualitative sheet, 40 questions, 148 rated answers, 2 raters | mean fluency: Qwen 4.82 · gpt-oss-120b 4.58 · gpt-oss-20b 4.51 · refusals 4.00 · ALLaM-7B 2.04; no causal wording (see the note below on the LLM-suggested scores) |
 | Podium model (loaded from file) | identical to Milestone 1: test PR-AUC 0.726, ROC-AUC 0.937, F1 0.665, threshold 0.217 |
 

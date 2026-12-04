@@ -90,6 +90,20 @@ def _fmt(name, value):
     return f"{v:g}"
 
 
+def _fmt_plain(name, value):
+    """v4: signed values spelled out, so the model cannot flip their meaning ("-2" read as "two places behind")."""
+    out = _fmt(name, value)
+    if name == "grid_vs_quali" and value is not None:
+        v = int(value)
+        if v < 0:
+            out += f" (starts {-v} place{'s' if v != -1 else ''} AHEAD of his qualifying position)"
+        elif v > 0:
+            out += f" (starts {v} place{'s' if v != 1 else ''} BEHIND his qualifying position, e.g. a grid penalty)"
+        else:
+            out += " (starts exactly where he qualified)"
+    return out
+
+
 def _n(v):
     return int(v) if isinstance(v, float) and v.is_integer() else v
 
@@ -144,9 +158,10 @@ def top_contributions(contrib: dict, k: int = 3):
 def build_messages(driver: str, race_label: str, row: dict, pred: dict, shap: dict, facts: list[dict], global_imp: list[dict],
                    version: int = 2):
     pos, neg = top_contributions(shap["contributions"])
-    feat_lines = "\n".join(f"- {LABEL[f]}: {_fmt(f, row.get(f))}" for f in M.features())
-    up = "\n".join(f"- {LABEL[f]} = {_fmt(f, row.get(f))}: +{v * 100:.1f} percentage points" for f, v in pos) or "- none"
-    down = "\n".join(f"- {LABEL[f]} = {_fmt(f, row.get(f))}: {v * 100:.1f} percentage points" for f, v in neg) or "- none"
+    fmt = _fmt_plain if version >= 4 else _fmt          # v1-v3 kept byte-identical to the evaluated prompts
+    feat_lines = "\n".join(f"- {LABEL[f]}: {fmt(f, row.get(f))}" for f in M.features())
+    up = "\n".join(f"- {LABEL[f]} = {fmt(f, row.get(f))}: +{v * 100:.1f} percentage points" for f, v in pos) or "- none"
+    down = "\n".join(f"- {LABEL[f]} = {fmt(f, row.get(f))}: {v * 100:.1f} percentage points" for f, v in neg) or "- none"
     glob = "\n".join(f"- {LABEL[g['feature']]} (mean |SHAP| {g['mean_abs_shap'] * 100:.1f} pp)" for g in global_imp[:6])
     if version >= 4:
         fact_lines = "\n".join(f"- {f.get('sentence') or fact_sentence(f['template'], f['row'], {'year': ''})}" for f in facts) or "- none available"
@@ -167,8 +182,8 @@ def build_messages(driver: str, race_label: str, row: dict, pred: dict, shap: di
 
 def fallback_explanation(row, pred, shap) -> str:
     pos, neg = top_contributions(shap["contributions"])
-    up = ", ".join(f"{LABEL[f].lower()} ({_fmt(f, row.get(f))}, +{v * 100:.1f} pp)" for f, v in pos) or "nothing"
-    down = ", ".join(f"{LABEL[f].lower()} ({_fmt(f, row.get(f))}, {v * 100:.1f} pp)" for f, v in neg) or "nothing"
+    up = ", ".join(f"{LABEL[f].lower()} ({_fmt_plain(f, row.get(f))}, +{v * 100:.1f} pp)" for f, v in pos) or "nothing"
+    down = ", ".join(f"{LABEL[f].lower()} ({_fmt_plain(f, row.get(f))}, {v * 100:.1f} pp)" for f, v in neg) or "nothing"
     return (f"The model gives a {pred['probability'] * 100:.1f}% podium probability ({'podium' if pred['podium'] else 'no podium'} "
             f"at the {pred['threshold'] * 100:.1f}% threshold), starting from an average of {shap['base_value'] * 100:.1f}%. "
             f"Pushing the estimate up: {up}. Pushing it down: {down}. These are what the model relies on, not causes of the result.")
