@@ -14,6 +14,7 @@ CONVERSATION = [
     "How many points did he score in 2019?", "What's the weather at Spa this weekend?", "How many wins did Schumacher get?",
     "Michael", "Who won the 2019 German Grand Prix?", "Who set the fastest lap?",
     "Which driver gained the most places from the grid at Monza in 2021?", "Who won the 2025 Monaco Grand Prix?",
+    "Who drove for McLaren in 2020?", "Did Ferrari or Mercedes score more points in 2018?",
     "Predict Norris at the 2024 Miami Grand Prix starting from P3",
 ]
 

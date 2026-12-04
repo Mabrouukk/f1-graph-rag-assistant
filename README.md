@@ -27,8 +27,8 @@ those facts into sentences.
 
    The deployed **hybrid** uses the embedding decision and falls back to a confident rule match when the embedding abstains (see results).
 3. **Session state** (`pipeline.py`). The entity cache stores the last entities. A follow-up keeps the cached intent and replaces only the slot it names ("And in 2020?", "What about Norris?", "How many points did *he* score in 2019?"). An out-of-scope question does not clear the cache. Clarifying questions wait for the user's answer in the same thread.
-4. **Graph retrieval** (`templates.py`). 30 deterministic Cypher templates, selected by intent, slots and wording. Entities are passed **only as query parameters**, and every template ends with `LIMIT` or an aggregation. If the result is empty, the reply is "The knowledge graph has no data for that question" and the LLM is not called.
-5. **LLM layer** (`llm.py`). The prompt has three parts: persona (PitWall), context (question, intent, entities, template, data scope, rows) and task (use only the rows, quote numbers exactly, say when the context is insufficient, end with a scope sentence). The chat shows two chosen models side by side. If a call fails or no key is set, the UI shows only **"API connection error"** and a direct reading of the retrieved rows.
+4. **Graph retrieval** (`templates.py`). 33 deterministic Cypher templates, selected by intent, slots and wording. Entities are passed **only as query parameters**, and every template ends with `LIMIT` or an aggregation. If the result is empty, the reply is "The knowledge graph has no data for that question" and the LLM is not called.
+5. **LLM layer** (`llm.py`). The prompt has three parts: persona (PitWall), context (question, intent, entities, template, data scope, rows) and task (use only the rows, quote numbers exactly, say when the context is insufficient, end with a scope sentence). The chat shows two chosen models side by side. If a call fails or no key is set, the UI shows only **"API connection error"** and a direct reading of the retrieved rows. Every number in an answer or explanation is checked against what the model was given (`verify.py`); unsupported numbers are flagged under the answer.
 6. **Prediction path** (`prediction/`). The saved Milestone 1 pipeline (median imputer + missing indicators + scaler + logistic regression) is **loaded from file**; no model is fitted in the app. It returns the probability and the class at the Milestone 1 threshold (0.217). Live SHAP (the same permutation explainer and background as M1) and LIME are computed for the row. The explanation prompt gets the strongest local contributions, the M1 global SHAP ranking, and pre-race graph facts (Cypher, races dated strictly before the scored race).
 
 Every turn is logged to `logs/turns.jsonl`: user message, intent, entities, template, Cypher, parameters, results, prompt, answers, model, latency and token counts. [`logs/sample_turns.jsonl`](logs/sample_turns.jsonl) is a recorded demo session.
@@ -100,36 +100,40 @@ Without an API key the app still works: both answer columns show "API connection
 ### Tests and evaluation
 
 ```bash
-pytest -q                              # 19 checks: entities, intents, follow-ups, templates, fallback, model + validation, prediction view
+pytest -q                              # 40 checks on the real graph: entities, intents, routing regressions, follow-ups, clarifications,
+                                       # templates, fallback, graph-down message, grounding check, model + validation, prediction view
 cd eval
 python eval_intents.py                 # Part 1: rule-based vs embedding vs hybrid, accuracy + confusion matrices
 python eval_qa.py                      # Part 2: QA test set through the pipeline, stage-level error analysis
+python eval_qa.py --testset qa_heldout.json   # held-out set (26 new wordings, written after the fixes)
 python eval_llm.py --version 1         # Part 3: 4 models x zero/few-shot, first prompt
 python eval_llm.py --version 2         # Part 3: after the improvement
 python eval_llm.py --version 3 --styles zero --models allam-2-7b   # deployed prompt v3 for the 7B model
-python eval_explanations.py            # explanation fidelity, causal-language flag (7 driver-race cases)
+python eval_explanations.py            # explanation fidelity, grounding, directions, causal wording (7 cases x prompts v1-v4)
 python qualitative_sheet.py            # prints the 40 items and writes the sheet for two raters
 python qualitative_sheet.py --summary  # after the raters filled it in
 python make_tables.py                  # question-type table for the report
 python error_analysis.py && python plot_results.py
 python ../report/build_report.py       # fills report_template.md -> report.md + Milestone3_Report.pdf
+                                       # (needs pandoc, or `pip install pypandoc_binary`, and Chrome or Edge)
 ```
 
-LLM calls are cached in `eval/results/llm_cache.jsonl`, so re-running the scripts gives the same numbers without new API calls.
+LLM calls are cached in `eval/results/llm_cache.jsonl`, so re-running the scripts gives the same numbers without new API calls (`EVAL_CACHE_ONLY=1` guarantees no call is made).
 
 ## Results (details and discussion in the report)
 
 | What | Result |
 |---|---|
-| Intent classification, 66 labelled questions | rule-based 80.3% · embedding 81.8% (100% when it answers, 18% asks to rephrase) · **hybrid (deployed) 97.0%** (one wrong answer, one rephrase request) |
+| Intent classification, 66 labelled questions | rule-based 81.8% · embedding 81.8% (100% when it answers, 18% asks to rephrase) · **hybrid (deployed) 98.5%** (one wrong answer; the gain from 97.0% comes from a rule that also covers one labelled item, see the report) |
 | QA pipeline, 46 conversations (follow-ups, 3 ambiguous names, out-of-scope, empty results) | intent + entities + template + rows correct in **100%** |
-| Grounded answers, 36 answerable items × 4 models | gpt-oss-20b, gpt-oss-120b, Qwen 27B: **faithfulness 100%**, correctness 93–99%, say "not in the data" for 4/4 insufficient-context questions; ALLaM-7B is the least faithful (69% with the deployed prompt v3, zero-shot) |
+| Held-out QA set, 26 conversations written after the fixes | **88.5% on the first run** (3 failures, then fixed: 100%) |
+| Grounded answers, 36 answerable items × 4 models | gpt-oss-20b, gpt-oss-120b, Qwen 27B: **faithfulness 100%**, correctness 93–99%, say "not in the data" for 4/4 insufficient-context questions; ALLaM-7B is the least faithful (72% with the deployed prompt v3, zero-shot) |
 | Zero- vs few-shot | v1 few-shot hurt the gpt-oss models (copied an example on follow-ups); the v2 fixes made few-shot the best setting for them (gpt-oss-20b 98.6%); the 7B model copies example entities, so it is prompted zero-shot |
-| Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; the plain-language prompts (v2, and v3 with placeholders, deployed for all models) are shorter and more precise but name fewer contributors |
+| Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; the plain-language prompts are shorter and more precise but name fewer contributors; v4 (facts as sentences, direction rules) is deployed for gpt-oss-20b and Qwen (every number grounded, all directions right), v3 for the others |
 | Qualitative sheet, 40 questions, 148 rated answers, 2 raters | mean fluency: Qwen 4.82 · gpt-oss-120b 4.58 · gpt-oss-20b 4.51 · refusals 4.00 · ALLaM-7B 2.04; no causal wording (see the note below on the LLM-suggested scores) |
 | Podium model (loaded from file) | identical to Milestone 1: test PR-AUC 0.726, ROC-AUC 0.937, F1 0.665, threshold 0.217 |
 
-Result files: `eval/results/` (`intent_summary.json`, `qa_pipeline_stages.csv`, `llm_summary_v1/v2/v3.csv`, `llm_answers_*.csv`, `explanations*.csv`, `error_analysis.md`, `qualitative_sheet.csv`, `qualitative_summary.csv`).
+Result files: `eval/results/` (`intent_summary.json`, `qa_pipeline_stages.csv`, `qa_pipeline_stages_heldout*.csv`, `llm_summary_v1/v2/v3.csv`, `llm_answers_*.csv`, `explanations*.csv`, `error_analysis.md`, `qualitative_sheet.csv`, `qualitative_summary.csv`).
 
 **Qualitative sheet:** two team members (Mahmoud Ghobashy, Omar Salah) rated all 148 answers in `eval/results/qualitative_sheet.csv` in separate passes. With the instructor's permission, both were shown LLM-suggested scores (`qualitative_sheet_suggestions.csv`) and accepted or changed them, so the agreement figures (kappa 0.994) mostly reflect the shared suggestions, not independent inter-rater reliability. Summary: `eval/results/qualitative_summary.csv`.
 
@@ -138,7 +142,7 @@ Result files: `eval/results/` (`intent_summary.json`, `qa_pipeline_stages.csv`, 
 
 ```
 app/streamlit_app.py        Streamlit UI (chat view + prediction view)
-f1assist/                   the assistant: entities, intents, templates, llm, pipeline, kg, prediction/
+f1assist/                   the assistant: entities, intents, templates, llm, verify, pipeline, kg, prediction/
 milestone1/                 Milestone 1 notebook (unchanged) – source of the saved model
 milestone2_kg/              Milestone 2 graph loader + verification queries (unchanged)
 models/                     saved M1 model, explainer data, feature tables, gazetteer

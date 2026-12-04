@@ -17,10 +17,11 @@ from dataclasses import dataclass, field
 
 from . import entities as E
 from .config import DEFAULT_MODEL_A, DEFAULT_MODEL_B, DEFAULT_PROMPT_VERSION, LOG_DIR, PROMPT_VERSION, ZERO_SHOT_MODELS
-from .intents import INTENTS, classify, is_followup, rule_scores
+from .intents import INTENTS, SMALLTALK_RE, classify, is_followup, rule_scores
 from .kg import get_kg
 from .llm import API_ERROR, build_messages, chat, fallback_text
 from .templates import SUBGRAPH, route
+from .verify import grounding_context, unsupported_numbers
 
 REFUSAL = ("I don't have the knowledge to answer that. I can only answer questions that the Formula 1 knowledge graph "
            "(championship races 1950-2024: results, qualifying, pit stops, drivers, teams, circuits) can answer, "
@@ -28,6 +29,11 @@ REFUSAL = ("I don't have the knowledge to answer that. I can only answer questio
 REPHRASE = ("I'm not sure what you are asking. Could you rephrase it? For example: \"How many podiums did Leclerc get "
             "in 2022?\", \"Who won the 2019 German Grand Prix?\" or \"Predict Norris at the 2024 Miami Grand Prix\".")
 NO_DATA = "The knowledge graph has no data for that question."
+KG_DOWN = ("The knowledge graph is not reachable right now, so I cannot look this up. Please check that Neo4j is "
+           "running and try again.")
+HELP = ("Hi! I'm PitWall. I answer Formula 1 questions from a knowledge graph of championship races 1950-2024: driver "
+        "and team records, head-to-heads, race results, circuits, qualifying, pit stops and season history. I can also run "
+        "the podium-prediction model, e.g. \"Predict Norris at the 2024 Miami Grand Prix starting from P3\".")
 
 SLOT_QUESTIONS = {
     "driver_id": "Which driver do you mean?",
@@ -38,8 +44,11 @@ SLOT_QUESTIONS = {
     "season": "Which season (year) do you mean?",
     "year_a": "Between which two seasons? For example \"between 2020 and 2021\".",
     "year_b": "Between which two seasons? For example \"between 2020 and 2021\".",
+    "constructor2_id": "Which team should I compare it with?",
+    "country": "Which country do you mean?",
 }
-SLOT_KEYS = ["driver_id", "driver2_id", "constructor_id", "circuit_id", "race_names", "race_id", "season", "year_from", "year_to"]
+SLOT_KEYS = ["driver_id", "driver2_id", "constructor_id", "constructor2_id", "circuit_id", "country", "race_names", "race_id",
+             "season", "year_from", "year_to"]
 
 
 @dataclass
@@ -49,6 +58,7 @@ class Session:
     template: str | None = None                        # cached template (sub-question type)
     pending: dict | None = None                        # clarification waiting for an answer
     last_question: str | None = None                   # last answered question (context for follow-ups)
+    base_question: str | None = None                   # last NON-follow-up question: its wording routes follow-ups
     session_id: str = field(default_factory=lambda: uuid.uuid4().hex[:10])
 
     def cache_view(self) -> dict:
@@ -60,8 +70,12 @@ class Session:
             out["driver 2"] = E.driver_name(c["driver2_id"])
         if c.get("constructor_id"):
             out["constructor"] = E.constructor_name(c["constructor_id"])
+        if c.get("constructor2_id"):
+            out["constructor 2"] = E.constructor_name(c["constructor2_id"])
         if c.get("circuit_id"):
             out["circuit"] = E.circuit_name(c["circuit_id"])
+        if c.get("country"):
+            out["country"] = c["country"]
         if c.get("race_id"):
             out["race"] = E.race_label(c["race_id"])
         elif c.get("race_names"):
@@ -94,8 +108,12 @@ def entities_text(slots: dict) -> str:
         parts.append(f"driver 2 = {E.driver_name(slots['driver2_id'])}")
     if slots.get("constructor_id"):
         parts.append(f"constructor = {E.constructor_name(slots['constructor_id'])}")
+    if slots.get("constructor2_id"):
+        parts.append(f"constructor 2 = {E.constructor_name(slots['constructor2_id'])}")
     if slots.get("circuit_id"):
         parts.append(f"circuit = {E.circuit_name(slots['circuit_id'])}")
+    if slots.get("country"):
+        parts.append(f"country = {slots['country']}")
     if slots.get("race_id"):
         parts.append(f"race = {E.race_label(slots['race_id'])}")
     elif slots.get("race_name"):
@@ -110,6 +128,7 @@ def entities_text(slots: dict) -> str:
 
 
 SLOT_PARAM = {"driver_id": "driver_id", "driver2_id": "driver2_id", "constructor_id": "constructor_id", "circuit_id": "circuit_id",
+              "constructor2_id": "constructor2_id", "country": "country",
               "race_id": "race_id", "race_name": "race_name", "season": "year_from", "year_from": "year_from",
               "year_to": "year_to", "limit": "limit"}
 
@@ -163,9 +182,20 @@ def merge_slots(session: Session, ex: E.Extraction, intent: str, followup: bool,
             elif not followup:
                 slots.pop("driver2_id", None)
     if ex.constructor is not None:
-        slots["constructor_id"] = ex.constructor
+        if followup and ex.constructor2 is None and slots.get("constructor2_id") and intent == "head_to_head":
+            slots["constructor2_id"] = ex.constructor        # "What about Red Bull?" replaces the second team
+        else:
+            slots["constructor_id"] = ex.constructor
+            if ex.constructor2 is not None:
+                slots["constructor2_id"] = ex.constructor2
+            else:
+                slots.pop("constructor2_id", None)
+    if ex.country is not None and ex.circuit is None:
+        slots["country"] = ex.country
+        slots.pop("circuit_id", None)
     if ex.circuit is not None:
         slots["circuit_id"] = ex.circuit
+        slots.pop("country", None)
         if not ex.race_names:
             slots.pop("race_names", None)
     if ex.race_names:
@@ -246,11 +276,22 @@ def handle(message: str, session: Session, models=(DEFAULT_MODEL_A, DEFAULT_MODE
     if session.pending:
         done = _resume_pending(message, ex, session)
         if done is not None:
-            slots, intent, original = done
+            if done[0] == "ask":                          # the reply (or the original) still names an ambiguous driver
+                _, original, intent, mention, extra = done
+                trace = {"intent": intent, "classifier": "clarification", "intent_reason": "answer to a clarifying question",
+                         "clarification_reply": message, "answering": original}
+                return _ask_driver(session, message, original, intent, mention, trace, t0, **extra)
+            slots, intent, original, oex = done
             return _answer(original, intent, slots, session, models, few_shot, prompt_version, call_llm, t0,
-                           clar_reply=message, ex=ex)
+                           clar_reply=message, ex=oex)
 
-    # 2) intent
+    # 2) greetings and "what can you do?": a short help text, no retrieval, cache kept
+    if SMALLTALK_RE.match(message):
+        turn = Turn("help", message, HELP, trace={})
+        _log(session, turn, t0, extra={"intent": "smalltalk"})
+        return turn
+
+    # 3) intent
     ir = classify(message, ex, cached_intent=session.intent, method=classifier)
     trace = {"intent": ir.intent, "classifier": ir.method, "intent_reason": ir.reason,
              "intent_scores": {k: round(v, 3) for k, v in sorted(ir.scores.items(), key=lambda kv: -kv[1])[:4]},
@@ -264,19 +305,22 @@ def handle(message: str, session: Session, models=(DEFAULT_MODEL_A, DEFAULT_MODE
         _log(session, turn, t0, extra={"intent": "out_of_scope", "intent_reason": ir.reason})
         return turn                                              # the entity cache is NOT cleared
 
-    # 3) ambiguous driver names -> ask, never guess
+    followup = ir.followup or is_followup(message, ex)
+    # 4) ambiguous driver names: first use the session context (a follow-up keeps the cached seasons; "him" in a
+    #    comparison is the cached driver), then ask - never guess
+    if ex.ambiguous_drivers and session.cache:
+        c = session.cache
+        own_time = ex.season or ex.year_from or ex.year_to
+        others = [c["driver_id"]] if c.get("driver_id") and (ex.pronoun or ir.intent == "head_to_head") and len(ex.drivers) == 1 else []
+        if followup and not own_time:
+            E.resolve_with_context(ex, c.get("season"), c.get("year_from"), c.get("year_to"), others)
+        elif others:
+            E.resolve_with_context(ex, other_ids=others)
     amb = ex.ambiguous_drivers
     if amb:
-        m = amb[0]
-        opts = [E.describe_driver(c) for c in m.candidates[:6]]
-        q = f"\"{m.text.title()}\" matches several drivers: " + "; ".join(opts) + ". Which one do you mean?"
-        session.pending = {"kind": "driver_choice", "message": message, "intent": ir.intent, "candidates": m.candidates,
-                           "mention": m.text, "followup": ir.followup}
-        turn = Turn("clarify", message, q, trace={**trace, "entities": _ex_view(ex)})
-        _log(session, turn, t0)
-        return turn
+        trace["entities"] = _ex_view(ex)
+        return _ask_driver(session, message, message, ir.intent, amb[0], trace, t0, followup=ir.followup)
 
-    followup = ir.followup or is_followup(message, ex)
     if not ex.named_slots() and not ex.pronoun and session.cache and ir.intent != "podium_prediction":
         followup = True          # nothing named: the question is about the entities already in the cache
     slots = merge_slots(session, ex, ir.intent, followup, message)
@@ -285,27 +329,59 @@ def handle(message: str, session: Session, models=(DEFAULT_MODEL_A, DEFAULT_MODE
                    followup=followup)
 
 
+def _ask_driver(session, shown, original, intent, mention, trace, t0, followup=False, slots=None, slot=None):
+    """Ask which driver an ambiguous name means. The pending clarification remembers the original question
+    (and, for a missing-slot reply, the slots already collected) so that nothing the user said is lost."""
+    opts = [E.describe_driver(c) for c in mention.candidates[:6]]
+    q = f"\"{mention.text.title()}\" matches several drivers: " + "; ".join(opts) + ". Which one do you mean?"
+    session.pending = {"kind": "driver_choice", "message": original, "intent": intent, "candidates": mention.candidates,
+                       "mention": mention.text, "followup": followup, "slots": slots, "slot": slot}
+    turn = Turn("clarify", shown, q, trace=trace)
+    _log(session, turn, t0)
+    return turn
+
+
+def _with_reply_details(oex: E.Extraction, ex: E.Extraction) -> E.Extraction:
+    """Pre-race details given in the reply ("from P3") are added to the original question's extraction."""
+    for k in ("grid", "quali"):
+        if getattr(ex, k) is not None:
+            setattr(oex, k, getattr(ex, k))
+    oex.pit_lane = oex.pit_lane or ex.pit_lane
+    return oex
+
+
 def _resume_pending(message, ex, session):
+    """Complete a pending clarification with the user's reply.
+    Returns (slots, intent, original question, extraction), ("ask", ...) for a further clarification, or None
+    when the reply does not answer the question (it is then handled as a new message)."""
     p = session.pending
+    original, intent = p["message"], p["intent"]
     if p["kind"] == "driver_choice":
         did = E.resolve_reply_to_driver(message, p["candidates"])
         if did is None and ex.resolved_drivers and ex.resolved_drivers[0] in p["candidates"]:
             did = ex.resolved_drivers[0]
         if did is None:
-            if max(rule_scores(message, ex).values()) >= 2:      # user moved on to a new question
-                session.pending = None
-                return None
-            return None if _drop(session) else None
-        original = p["message"]
-        oex = E.extract(original)
+            session.pending = None                    # not an answer: treat it as a new question
+            return None
+        session.pending = None
+        oex = _with_reply_details(E.extract(original), ex)
+        if p.get("slots") is not None:                # the reply to "which driver?" was itself ambiguous
+            slots = dict(p["slots"])
+            slots[p["slot"]] = did
+            slots["_named"] = sorted(set(slots.get("_named") or []) | {"driver"})
+            return slots, intent, original, oex
         for d in oex.drivers:
             if d.resolved is None and set(d.candidates) == set(p["candidates"]):
-                d.resolved = did
-        slots = merge_slots(session, oex, p["intent"], p.get("followup", False), original)
-        session.pending = None
-        return slots, p["intent"], original
+                d.resolved, d.note = did, "chosen by the user"
+        E.narrow_by_other_drivers(oex, why="the driver you chose")
+        if oex.ambiguous_drivers:                     # "Compare Schumacher and Verstappen" -> "Michael" -> which Verstappen?
+            return "ask", original, intent, oex.ambiguous_drivers[0], {"followup": p.get("followup", False)}
+        slots = merge_slots(session, oex, intent, p.get("followup", False), original)
+        slots["_named"] = sorted(oex.named_slots())
+        return slots, intent, original, oex
     if p["kind"] in ("slot", "race_choice"):
         slots = dict(p["slots"])
+        oex = _with_reply_details(E.extract(original), ex)
         if p["kind"] == "race_choice":
             text = message.lower()
             chosen = None
@@ -324,13 +400,23 @@ def _resume_pending(message, ex, session):
         else:
             slot = p["slot"]
             filled = False
+            if slot in ("driver_id", "driver2_id") and ex.ambiguous_drivers and not ex.resolved_drivers:
+                session.pending = None
+                return "ask", original, intent, ex.ambiguous_drivers[0], {"slots": slots, "slot": slot}
             if slot in ("driver_id", "driver2_id") and ex.resolved_drivers:
-                slots[slot] = ex.resolved_drivers[0]
+                res = ex.resolved_drivers
+                slots[slot] = res[0]
+                if slot == "driver_id" and len(res) > 1:          # "Hamilton and Rosberg" answers both driver slots
+                    slots["driver2_id"] = res[1]
                 filled = True
             elif slot == "constructor_id" and ex.constructor is not None:
                 slots[slot], filled = ex.constructor, True
+            elif slot == "constructor2_id" and ex.constructor is not None:
+                slots[slot], filled = ex.constructor, True
             elif slot == "circuit_id" and ex.circuit is not None:
                 slots[slot], filled = ex.circuit, True
+            elif slot == "country" and ex.country is not None:
+                slots[slot], filled = ex.country, True
             elif slot in ("season", "year_a", "year_b") and (ex.season or ex.year_from or ex.year_to):
                 _set_time(slots, ex)
                 filled = True
@@ -345,16 +431,14 @@ def _resume_pending(message, ex, session):
             if not filled:
                 session.pending = None
                 return None
-        intent, original = p["intent"], p["message"]
+            kind = {"driver_id": "driver", "driver2_id": "driver", "constructor_id": "constructor",
+                    "constructor2_id": "constructor", "circuit_id": "circuit", "country": "country"}.get(slot)
+            if kind:                                  # the reply named it: a "who ... more" question must not drop it
+                slots["_named"] = sorted(set(slots.get("_named") or []) | {kind})
         session.pending = None
-        return slots, intent, original
+        return slots, intent, original, oex
     session.pending = None
     return None
-
-
-def _drop(session):
-    session.pending = None
-    return True
 
 
 def _ex_view(ex: E.Extraction) -> dict:
@@ -368,10 +452,14 @@ def _ex_view(ex: E.Extraction) -> dict:
 
 def _answer(message, intent, slots, session: Session, models, few_shot, prompt_version, call_llm, t0, trace=None,
             ex=None, followup=False, clar_reply=None) -> Turn:
+    """message = the question being answered (after a clarification: the ORIGINAL question). The turn shows what the
+    user actually typed (``shown``), so the reply to a clarifying question stays in the conversation and the log."""
+    shown = clar_reply or message
     trace = dict(trace or {"intent": intent, "classifier": "clarification", "intent_reason": "answer to a clarifying question"})
     trace["intent"] = intent
     if clar_reply:
         trace["clarification_reply"] = clar_reply
+        trace["answering"] = message
     if ex is not None:
         trace["entities"] = _ex_view(ex)
 
@@ -380,7 +468,7 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
         slots, clar = resolve_race(slots, intent, message)
         if not slots.get("driver_id"):
             session.pending = {"kind": "slot", "slot": "driver_id", "message": message, "intent": intent, "slots": slots}
-            turn = Turn("clarify", message, "Which driver should I run the podium model for?", trace=trace)
+            turn = Turn("clarify", shown, "Which driver should I run the podium model for?", trace=trace)
             _log(session, turn, t0)
             return turn
         pre = {"driver_id": slots.get("driver_id"), "race_id": slots.get("race_id"),
@@ -390,23 +478,44 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
         session.intent, session.cache = intent, {**session.cache, **{k: v for k, v in slots.items() if k in SLOT_KEYS}}
         who = E.driver_name(pre["driver_id"])
         where = E.race_label(pre["race_id"]) if pre["race_id"] else "a race you choose"
-        turn = Turn("prediction", message, f"Opening the prediction view for {who} at {where}. Check the pre-filled "
-                    f"features (grey = default value) and press Predict.", trace={**trace, "slots": entities_text(slots)}, prefill=pre)
+        turn = Turn("prediction", shown, f"Opening the prediction view for {who} at {where}. Check the pre-filled "
+                    f"features (grey = not supplied by you) and press Predict.", trace={**trace, "slots": entities_text(slots)}, prefill=pre)
         _log(session, turn, t0)
         return turn
+
+    # "Where is the Monaco Grand Prix held?" (no year): the venue of that Grand Prix, i.e. a circuit question
+    t = message.lower()
+    if intent == "race_facts" and slots.get("race_names") and not slots.get("season") and not slots.get("circuit_id") and \
+            re.search(r"\b(where|which circuit|what circuit|which track|venue|located|location)\b", t) and \
+            not re.search(r"\b(won|win|winner|podium)\b", t):
+        held = [r for r in E._tables()["races"] if r["name"] in slots["race_names"]]
+        if held:
+            intent = "circuit_facts"
+            slots["circuit_id"] = held[-1]["circuit_id"]
+            slots.pop("race_names", None)
+            trace["intent"] = intent
+            trace["intent_reason"] = trace.get("intent_reason", "") + "; no year given: answered with the circuit of the latest such Grand Prix"
 
     slots, clar = resolve_race(slots, intent, message)
     if clar:
         session.pending = {"kind": "race_choice" if clar["slot"] == "race_choice" else "slot", "slot": clar["slot"],
                            "message": message, "intent": intent, "slots": slots, "candidates": clar.get("candidates")}
         session.cache.update({k: v for k, v in slots.items() if k in SLOT_KEYS})
-        turn = Turn("clarify", message, clar["question"], trace=trace)
+        turn = Turn("clarify", shown, clar["question"], trace=trace)
         _log(session, turn, t0)
         return turn
 
-    r = route(intent, slots, message, subtype_hint=session.template if followup else None)
+    # a follow-up that keeps the cached intent also keeps the sub-question of the original question
+    # ("Which team was the most reliable between 2014 and 2021?" -> "And since 2018?" is still a reliability ranking)
+    route_text = message
+    if followup and session.base_question and session.intent == intent and session.base_question != message:
+        own = rule_scores(message, ex) if ex is not None else {}
+        if max([v for k, v in own.items() if k not in ("out_of_scope", intent)] or [0]) < 2:
+            route_text = f"{session.base_question} {message}"
+            trace["routed_with"] = route_text
+    r = route(intent, slots, route_text, subtype_hint=session.template if followup else None)
     if r.template is None:
-        turn = Turn("rephrase", message, REPHRASE, trace=trace)
+        turn = Turn("rephrase", shown, REPHRASE, trace=trace)
         _log(session, turn, t0)
         return turn
     if r.missing:
@@ -418,33 +527,43 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
             session.intent, session.template = intent, r.template.name
             session.cache = {k: v for k, v in slots.items() if k in SLOT_KEYS}
             what = " / ".join(slots.get("race_names") or [E.circuit_name(slots["circuit_id"])])
-            turn = Turn("no_data", message, f"{NO_DATA} There is no {slots['season']} {what} in the graph (it covers 1950-2024).",
+            turn = Turn("no_data", shown, f"{NO_DATA} There is no {slots['season']} {what} in the graph (it covers 1950-2024).",
                         trace={**trace, "template": r.template.name, "slots": entities_text(slots)})
             _log(session, turn, t0)
             return turn
         session.pending = {"kind": "slot", "slot": r.missing, "message": message, "intent": intent, "slots": slots}
         session.intent = intent
         session.cache.update({k: v for k, v in slots.items() if k in SLOT_KEYS})
-        turn = Turn("clarify", message, q, trace={**trace, "template": r.template.name, "missing": r.missing})
+        turn = Turn("clarify", shown, q, trace={**trace, "template": r.template.name, "missing": r.missing})
         _log(session, turn, t0)
         return turn
 
     tpl, params = r.template, r.params
     kg = get_kg()
-    rows = kg.run(tpl.cypher, params)
+    try:
+        rows = kg.run(tpl.cypher, params)
+    except Exception as exc:  # noqa: BLE001  - Neo4j down: say so instead of crashing the app
+        turn = Turn("error", shown, KG_DOWN, trace={**trace, "template": tpl.name, "error_detail": f"{type(exc).__name__}: {exc}"})
+        _log(session, turn, t0)
+        return turn
     session.intent, session.template = intent, tpl.name
     session.cache = {k: v for k, v in slots.items() if k in SLOT_KEYS}
+    if not followup or not session.base_question:
+        session.base_question = message
     trace.update({"template": tpl.name, "template_description": tpl.description, "cypher": tpl.cypher.strip(),
                   "params": {k: v for k, v in params.items() if v is not None}, "rows": rows, "scope": tpl.scope,
                   "slots": entities_text(used_slots(slots, tpl)), "hops": tpl.hops, "graph": None})
     if not rows:
-        turn = Turn("no_data", message, NO_DATA, trace=trace)
+        turn = Turn("no_data", shown, NO_DATA, trace=trace)
         _log(session, turn, t0)
         return turn
     if tpl.graph:
         ids = [row[tpl.graph] for row in rows if row.get(tpl.graph) is not None]
-        nodes, rels = kg.run_graph(SUBGRAPH[tpl.graph], {"ids": ids})
-        trace["graph"] = {"nodes": nodes, "edges": rels}
+        try:
+            nodes, rels = kg.run_graph(SUBGRAPH[tpl.graph], {"ids": ids})
+            trace["graph"] = {"nodes": nodes, "edges": rels}
+        except Exception:  # noqa: BLE001
+            trace["graph"] = None
 
     ent_txt = trace["slots"]
     prev = session.last_question if (followup and session.last_question and session.last_question != message) else None
@@ -454,11 +573,12 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
         return build_messages(message, intent, INTENTS[intent], ent_txt, tpl.name, tpl.description, tpl.scope, rows,
                               few_shot=fs, version=version, previous_question=prev)
     session.last_question = message
-    prompts = {m: prompt_for(m) for m in models}     # allam-2-7b may get the zero-shot prompt: log each one
+    prompts = {m: prompt_for(m) for m in models}     # each model may get a different prompt: log each one
     trace["prompt"] = prompts[models[0]]
     trace["prompts"] = prompts
     answers = []
     fb = fallback_text(rows, tpl.description)
+    ctx = grounding_context(message, ent_txt, rows, tpl.scope)
     for m in models:
         if call_llm:
             res = chat(m, prompts[m])
@@ -467,8 +587,9 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
             res = LLMResult(m, "", False, error="LLM disabled")
         answers.append({"model": m, "ok": res.ok, "text": res.text if res.ok else fb, "error": "" if res.ok else API_ERROR,
                         "error_detail": res.error, "latency_s": round(res.latency_s, 3), "input_tokens": res.input_tokens,
-                        "output_tokens": res.output_tokens})
-    turn = Turn("answer", message, answers=answers, trace=trace)
+                        "output_tokens": res.output_tokens,
+                        "unsupported_numbers": unsupported_numbers(res.text, ctx) if res.ok else []})
+    turn = Turn("answer", shown, answers=answers, trace=trace)
     _log(session, turn, t0)
     return turn
 
@@ -480,9 +601,11 @@ def _log(session: Session, turn: Turn, t0: float, extra: dict | None = None):
            "entities": tr.get("entities"), "slots": tr.get("slots"), "template": tr.get("template"),
            "cypher": tr.get("cypher"), "params": tr.get("params"), "results": tr.get("rows"),
            "prompt": tr.get("prompts") or tr.get("prompt"), "reply_text": turn.text,
-           "answers": [{k: a[k] for k in ("model", "ok", "text", "error", "error_detail", "latency_s", "input_tokens", "output_tokens")}
+           "answers": [{k: a[k] for k in ("model", "ok", "text", "error", "error_detail", "latency_s", "input_tokens", "output_tokens", "unsupported_numbers") if k in a}
                        for a in turn.answers],
            "cache_after": session.cache_view(), "total_latency_s": round(time.time() - t0, 3)}
+    if tr.get("answering"):                       # a reply to a clarifying question: the question it completes
+        rec["answering"] = tr["answering"]
     if extra:
         rec.update(extra)
     try:

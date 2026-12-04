@@ -41,7 +41,7 @@ oos1,out_of_scope,out-of-scope,What will the weather be at Spa this weekend?,Wha
 oos2,out_of_scope,out-of-scope,How much does Charles Leclerc earn?,How much does Charles Leclerc earn?,refusal,refusal,out_of_scope,,,True,,,,,
 oos3,out_of_scope,out-of-scope,Who won the sprint race in Austria in 2023?,Who won the sprint race in Austria in 2023?,refusal,refusal,out_of_scope,,,True,,,,,
 oos4,out_of_scope,out-of-scope,What is the capital of Japan?,How many Leclerc wins in 2022? → What is the capital of Japan?,refusal,refusal,out_of_scope,,,True,,,,,True
-em1,race_facts,empty,Who won the 2025 Monaco Grand Prix?,Who won the 2025 Monaco Grand Prix?,no_data,no_data,race_facts,race_results,season = 2025,True,,,,,
+em1,race_facts,empty,Who won the 2025 Monaco Grand Prix?,Who won the 2025 Monaco Grand Prix?,no_data,no_data,race_facts,race_results,country = Monaco; season = 2025,True,,,,,
 em2,pit_stops,empty,How many pit stops did each driver make at the 2005 Monaco Grand Prix?,How many pit stops did each driver make at the 2005 Monaco Grand Prix?,no_data,no_data,pit_stops,race_stops_per_driver,race = 2005 Monaco Grand Prix,True,,race_stops_per_driver,0.0,,
 em3,qualifying_grid,empty,How many pole positions did Juan Fangio get in 1955?,How many pole positions did Juan Fangio get in 1955?,no_data,no_data,qualifying_grid,driver_qualifying_stats,driver = Juan Fangio; season = 1955,True,,driver_qualifying_stats,0.0,,
 em4,driver_performance,empty,How many points did Lando Norris score in 2015?,How many points did Lando Norris score in 2015?,no_data,no_data,driver_performance,driver_stats,driver = Lando Norris; season = 2015,True,,driver_stats,0.0,,

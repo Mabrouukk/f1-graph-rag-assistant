@@ -31,6 +31,13 @@ RACE_ALIAS_NEEDS_GP = {"us", "usa", "american", "mexico", "pacific", "europe", "
 
 PRONOUN_RE = re.compile(r"\b(he|his|him|she|her|they|their|them|the driver)\b")
 TEAM_PRONOUN_RE = re.compile(r"\b(the team|that team|this team|the constructor|they|their)\b")
+# words that make a name a PERSON: "When was Fittipaldi born?" is the driver, not the Fittipaldi team
+PERSON_CONTEXT_RE = re.compile(r"\b(born|birthday|date of birth|how old|age|nationality|debut|debuted|first race|last race|"
+                               r"car number|race number|driver code|teams has|driven for|drove for|raced for)\b")
+# extra spellings of the country names used in the graph (Circuit.circuit_country)
+COUNTRY_SYNONYMS = {"united states": "USA", "america": "USA", "usa": "USA", "united kingdom": "UK",
+                    "great britain": "UK", "britain": "UK", "england": "UK", "uk": "UK", "uae": "UAE",
+                    "united arab emirates": "UAE", "holland": "Netherlands", "south korea": "Korea"}
 
 
 @dataclass
@@ -46,7 +53,10 @@ class Extraction:
     drivers: list[DriverMention] = field(default_factory=list)
     constructor: int | None = None
     constructor_candidates: list[int] = field(default_factory=list)
+    constructor2: int | None = None                           # second team named ("Ferrari or Mercedes")
+    constructors: list[int] = field(default_factory=list)     # every team named, in order (used by the grounding check)
     circuit: int | None = None
+    country: str | None = None                                # country as written in the graph ("Italy", "UK")
     race_names: list[str] = field(default_factory=list)       # canonical GP names mentioned
     season: int | None = None
     year_from: int | None = None
@@ -76,8 +86,12 @@ class Extraction:
             s.add("driver2")
         if self.constructor is not None:
             s.add("constructor")
+        if self.constructor2 is not None:
+            s.add("constructor2")
         if self.circuit is not None:
             s.add("circuit")
+        if self.country is not None and self.circuit is None:
+            s.add("country")
         if self.race_names:
             s.add("race_name")
         if self.season is not None or self.year_from is not None or self.year_to is not None:
@@ -127,7 +141,6 @@ def _tables():
         if ref in circ_by_ref:
             for a in aliases:
                 circ_alias[norm(a)] = [circ_by_ref[ref]]
-
     race_alias = {}
     for r in g["races"]:
         base = norm(r["name"].replace("Grand Prix", ""))
@@ -136,10 +149,37 @@ def _tables():
         for a in aliases:
             race_alias.setdefault(norm(a), set()).add(name)
     race_alias = {k: sorted(v) for k, v in race_alias.items() if k}
+
+    # a city (Circuit.circuit_loc) or a country with only ONE circuit in the graph also names that circuit
+    # ("Abu Dhabi", "Madrid", "Reims", "in Bahrain", "in Qatar"); shared cities/countries are left out, and so is
+    # a place whose Grand Prix was held elsewhere ("Styria" is Zeltweg's region, the Styrian GP ran at the Red Bull Ring)
+    by_country = {}
+    for c in g["circuits"]:
+        by_country.setdefault(norm(c["country"]), []).append(c["id"])
+    countries = {k: next(c["country"] for c in g["circuits"] if norm(c["country"]) == k) for k in by_country if k}
+    for syn, canon in COUNTRY_SYNONYMS.items():
+        if norm(canon) in countries:
+            countries[syn] = countries[norm(canon)]
+    held_at = {}
+    for r in g["races"]:
+        held_at.setdefault(r["circuit_id"], set()).add(r["name"])
+    for key in ("location", "country"):
+        counts = {}
+        for c in g["circuits"]:
+            counts.setdefault(norm(c.get(key) or ""), []).append(c["id"])
+        for k, ids in counts.items():
+            if not k or len(ids) != 1 or k in circ_alias:
+                continue
+            if k in countries and len(by_country.get(norm(countries[k]), [])) > 1:
+                continue                      # a city spelled like a multi-circuit country ("United States")
+            if k in race_alias and not set(race_alias[k]) & held_at.get(ids[0], set()):
+                continue
+            circ_alias[k] = ids
+
     races = g["races"]
     return dict(drivers=drivers, full=full, surname=surname, codes=codes, nick=nick, cons=cons,
                 cons_alias=cons_alias, cons_compact=cons_compact, circ=circ, circ_alias=circ_alias,
-                race_alias=race_alias, races=races)
+                race_alias=race_alias, races=races, countries=countries)
 
 
 def driver_name(did: int) -> str:
@@ -171,8 +211,8 @@ def race_by_id(race_id: int) -> dict | None:
 # ------------------------------------------------------------------ time expressions
 def extract_time(raw: str):
     t = raw.lower().replace("–", "-").replace("—", "-")
-    m = re.search(rf"\b(?:between|from)\s+{YEAR_RE}\s*(?:and|to|until|till|through|-)\s*{YEAR_RE}\b", t) or \
-        re.search(rf"\b{YEAR_RE}\s*(?:-|to|until|till|through)\s*{YEAR_RE}\b", t)
+    m = re.search(rf"\b(?:between|from)\s+{YEAR_RE}\s*(?:and|to|into|until|till|through|-)\s*{YEAR_RE}\b", t) or \
+        re.search(rf"\b{YEAR_RE}\s*(?:-|to|into|until|till|through)\s*{YEAR_RE}\b", t)
     if m:
         a, b = sorted((int(m.group(1)), int(m.group(2))))
         return None, a, b
@@ -304,12 +344,17 @@ def extract(raw: str) -> Extraction:
         if n >= 2 and ids and take(i, n, "CIRCUIT"):
             if ex.circuit is None:
                 ex.circuit = ids[0]
-    # pass 3: constructors (before surnames, so "McLaren" is the team, not Bruce McLaren)
+    # pass 3: constructors (before surnames, so "McLaren" is the team, not Bruce McLaren),
+    # unless the message asks about a person ("When was Fittipaldi born?")
+    person_context = bool(PERSON_CONTEXT_RE.search(text))
+    team_hits = []
     for i, n, gram in _ngrams(tokens, 4):
         ids = tb["cons_alias"].get(gram) or (tb["cons_compact"].get(gram.replace(" ", "")) if n == 1 else None)
+        after_for = i > 0 and tokens[i - 1] in ("for", "with", "joined", "join", "joining")
+        if ids and person_context and gram in tb["surname"] and not after_for:
+            continue                                  # "drove for McLaren": a name after "for" is still the team
         if ids and take(i, n, "TEAM"):
-            if ex.constructor is None:
-                ex.constructor_candidates = ids
+            team_hits.append((i, ids))
     # pass 4: circuits
     for i, n, gram in _ngrams(tokens, 5):
         ids = tb["circ_alias"].get(gram)
@@ -359,9 +404,24 @@ def extract(raw: str) -> Extraction:
             k += 1
     ex.masked = " ".join(out)
 
-    # ---- constructors: choose by time context, else most recent
-    if ex.constructor_candidates:
-        ex.constructor = _pick_by_time(ex.constructor_candidates, tb["cons"], ex)
+    # ---- constructors (first and second named): choose by time context, else most recent
+    picked = []
+    for _, ids in sorted(team_hits):
+        c = _pick_by_time(ids, tb["cons"], ex)
+        if c not in picked:
+            picked.append(c)
+    ex.constructors = picked
+    if picked:
+        ex.constructor_candidates = sorted(team_hits)[0][1]
+        ex.constructor = picked[0]
+    if len(picked) > 1:
+        ex.constructor2 = picked[1]
+
+    # ---- country (only used when no single circuit is named: "Which circuits are in Italy?")
+    for _, _, gram in _ngrams(tokens, 3):
+        if gram in tb["countries"]:
+            ex.country = tb["countries"][gram]
+            break
 
     # ---- races
     for _, names in sorted(race_hits):
@@ -379,15 +439,37 @@ def extract(raw: str) -> Extraction:
         dm = DriverMention(text=mention, candidates=list(ids))
         _resolve_driver(dm, tb["drivers"], ex, kind)
         ex.drivers.append(dm)
-    # context narrowing: in a comparison, a namesake must have raced in the same seasons as the other driver
-    resolved_years = [set(tb["drivers"][d.resolved]["years"]) for d in ex.drivers if d.resolved is not None]
+    narrow_by_other_drivers(ex)
+    return ex
+
+
+def narrow_by_other_drivers(ex: Extraction, other_ids: list[int] | None = None, why: str = "the other driver named"):
+    """In a comparison, a namesake must have raced in the same seasons as the other driver(s)."""
+    drivers = _tables()["drivers"]
+    ids = [d.resolved for d in ex.drivers if d.resolved is not None] + list(other_ids or [])
+    resolved_years = [set(drivers[i]["years"]) for i in ids]
     for dm in ex.drivers:
         if dm.resolved is None and len(dm.candidates) > 1 and resolved_years:
-            overlap = [c for c in dm.candidates if all(set(tb["drivers"][c]["years"]) & ys for ys in resolved_years)]
+            overlap = [c for c in dm.candidates if all(set(drivers[c]["years"]) & ys for ys in resolved_years)]
             if len(overlap) == 1:
                 dm.resolved = overlap[0]
                 dm.note = (f"'{dm.text}' matched {len(dm.candidates)} drivers; only {driver_name(overlap[0])} "
-                           f"raced in the same seasons as the other driver named")
+                           f"raced in the same seasons as {why}")
+
+
+def resolve_with_context(ex: Extraction, season=None, year_from=None, year_to=None, other_ids=None, why="the cached driver"):
+    """Second chance for ambiguous names, using the session context (cached seasons / cached driver),
+    e.g. 'And Verstappen?' after a 2021 question means Max, not Jos."""
+    if not ex.ambiguous_drivers:
+        return ex
+    if season or year_from or year_to:
+        tmp = Extraction(season=season, year_from=year_from, year_to=year_to)
+        for dm in ex.ambiguous_drivers:
+            _resolve_driver(dm, _tables()["drivers"], tmp, "surname")
+            if dm.resolved is not None:
+                dm.note = dm.note.replace("the requested period", "the seasons of the previous question")
+    if other_ids:
+        narrow_by_other_drivers(ex, other_ids, why)
     return ex
 
 

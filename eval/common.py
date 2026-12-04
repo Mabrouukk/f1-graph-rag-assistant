@@ -18,8 +18,8 @@ CACHE_PATH = os.path.join(RESULTS, "llm_cache.jsonl")
 os.makedirs(RESULTS, exist_ok=True)
 
 
-def load_testset():
-    return json.load(open(os.path.join(ROOT, "eval", "qa_testset.json"), encoding="utf-8"))
+def load_testset(path=None):
+    return json.load(open(path or os.path.join(ROOT, "eval", "qa_testset.json"), encoding="utf-8"))
 
 
 # ------------------------------------------------------------------ gold parameters
@@ -28,7 +28,7 @@ def gold_params(p: dict) -> dict:
     g = gazetteer()
     out = {"driver_id": None, "driver2_id": None, "constructor_id": None, "circuit_id": None, "race_id": None,
            "year_from": None, "year_to": None, "limit": 5, "metric": "wins", "min_entries": 20, "teammates_only": False,
-           "order": "asc", "race_name": None}
+           "order": "asc", "race_name": None, "constructor2_id": None, "country": None}
 
     def drv(name):
         n = norm(name)
@@ -43,6 +43,8 @@ def gold_params(p: dict) -> dict:
             out["driver2_id"] = drv(v)
         elif k == "constructor":
             out["constructor_id"] = next(c["id"] for c in g["constructors"] if c["ref"] == v)
+        elif k == "constructor2":
+            out["constructor2_id"] = next(c["id"] for c in g["constructors"] if c["ref"] == v)
         elif k == "circuit":
             out["circuit_id"] = next(c["id"] for c in g["circuits"] if c["ref"] == v)
         elif k == "race":
@@ -58,51 +60,14 @@ def gold_params(p: dict) -> dict:
 WORD_NUM = {"zero": 0, "one": 1, "two": 2, "three": 3, "four": 4, "five": 5, "six": 6, "seven": 7, "eight": 8, "nine": 9,
             "ten": 10, "eleven": 11, "twelve": 12, "thirteen": 13, "fourteen": 14, "fifteen": 15, "sixteen": 16,
             "seventeen": 17, "eighteen": 18, "nineteen": 19, "twenty": 20, "once": 1, "twice": 2}
-NUM_RE = re.compile(r"(?<![\w.:])-?\d{1,3}(?:,\d{3})+(?:\.\d+)?|(?<![\w.:])-?\d+(?:\.\d+)?")
-TIME_RE = re.compile(r"\b\d{1,2}:\d{2}(?:\.\d+)?\b")
-DATE_RE = re.compile(r"\b\d{4}-\d{2}-\d{2}\b")
 REFUSAL_RE = re.compile(r"(does(?:n't| not) (?:contain|include|have|show|cover|list|provide)|do(?:n't| not) have|no (?:data|information|record)|"
                         r"not (?:in|available|included|part of|provided|recorded|shown)|can(?:no|')t (?:tell|answer|say|determine|provide)|"
                         r"unable to|insufficient|isn't (?:in|available|included|recorded)|not able to|doesn't tell)", re.I)
 
 
-LIST_MARK_RE = re.compile(r"(^|\n)\s*(?:\d{1,2}[.)]|[-*•])\s+")
-DASHES = dict.fromkeys(map(ord, "‐‑‒–—―−"), "-")
-
-
-def clean_text(text: str) -> str:
-    text = (text or "").translate(DASHES).replace(" ", " ").replace(" ", " ").replace("**", "")
-    text = re.sub(r"(?<!\d)(\d{1,3}) (\d{3})(?!\d)", r"\1\2", text)          # "1 334" -> "1334"
-    return re.sub(r"(?<=\s)(\d{1,2})[.)]\s+(?=[A-Z][A-Za-z ]{0,30}:)", " ", text)   # inline list markers "4. Average finish:"
-
-
-def numbers_in(text: str):
-    text = LIST_MARK_RE.sub(r"\1", clean_text(text))        # list enumeration "1. ", "2) " is not a fact
-    t = DATE_RE.sub(" ", TIME_RE.sub(" ", text))
-    t = re.sub(r"(?<=\d)(st|nd|rd|th)\b", "", t)
-    vals = []
-    for m in NUM_RE.findall(t):
-        try:
-            vals.append(float(m.replace(",", "")))
-        except ValueError:
-            pass
-    return vals
-
-
-def strings_in(text: str):
-    text = clean_text(text)
-    return set(TIME_RE.findall(text)) | set(DATE_RE.findall(text))
-
-
-def _num_close(a, b):
-    return abs(a - b) < 0.006 or (b != 0 and abs(a - b) / abs(b) < 1e-3)
-
-
-def _num_variants(v: float):
-    out = {v, round(v, 0), round(v, 1), round(v, 2)}
-    if 0 < abs(v) <= 1:
-        out |= {v * 100, round(v * 100, 0), round(v * 100, 1), round(v * 100, 2)}
-    return out
+# the number / date checks are shared with the app (f1assist/verify.py), so the metric and the UI warning agree
+from f1assist.verify import (DATE_RE, TIME_RE, allowed_numbers, clean_text, num_close as _num_close,  # noqa: E402,F401
+                             num_variants as _num_variants, numbers_in, strings_in)
 
 
 def flatten(value):
@@ -168,12 +133,7 @@ def context_text(question, entities_text, rows, scope):
 
 def unsupported(answer: str, ctx: str, rows=None):
     """Numbers and driver/constructor names in the answer that are not in the context."""
-    ctx_nums = numbers_in(ctx)
-    for d in DATE_RE.findall(ctx):                    # "1987-07-03" may be written "July 3, 1987"
-        ctx_nums += [float(x) for x in d.split("-")]
-    allowed = set()
-    for n in ctx_nums:
-        allowed |= _num_variants(n)
+    allowed = allowed_numbers(ctx)
     bad_nums = [n for n in numbers_in(answer) if not any(_num_close(n, x) for x in allowed)]
     bad_strings = [s for s in strings_in(answer) if s not in ctx]
     ex = E.extract(answer)
@@ -183,10 +143,14 @@ def unsupported(answer: str, ctx: str, rows=None):
         cands = d.candidates or []
         if not any(norm(E._tables()["drivers"][c]["surname"]) in nctx for c in cands):
             bad_names.append(d.text)
-    if ex.constructor is not None and norm(E.constructor_name(ex.constructor)) not in nctx:
-        aliases = [k for k, v in E._tables()["cons_alias"].items() if ex.constructor in v]
-        if not any(al in nctx for al in aliases):
-            bad_names.append(E.constructor_name(ex.constructor))
+    for cid in ex.constructors:                       # every team named (a proper noun: "personal life" is not the team Life)
+        name = E.constructor_name(cid)
+        aliases = [k for k, v in E._tables()["cons_alias"].items() if cid in v]
+        if norm(name) in nctx or any(al in nctx for al in aliases):
+            continue
+        spans = [m.group(0) for al in aliases + [norm(name)] for m in re.finditer(rf"\b{re.escape(al)}\b", answer, re.I)]
+        if any(sp[:1].isupper() for sp in spans):
+            bad_names.append(name)
     return bad_nums, bad_strings, bad_names
 
 

@@ -8,6 +8,7 @@ import re
 from .. import entities as E
 from ..kg import get_kg
 from ..llm import API_ERROR, chat
+from ..verify import unsupported_numbers
 from ..templates import T
 from . import model as M
 from .features import LABEL, SPEC, to_display
@@ -67,6 +68,13 @@ TASK_V2 = TASK + """
 # 17th, so the concrete examples are replaced by placeholders.
 TASK_V3 = TASK_V2.replace('e.g. "starting third on the grid",', 'patterns (fill in the real values, never copy\n   these placeholders): "starting <N>th on the grid",')
 
+# v4 (post-audit fix): gpt-oss-20b turned the fact "classified_finishes=19" into "finished 19 of its last 20 cars in the
+# top three". The pre-race facts are now given as complete sentences (fact_sentence) and two rules pin their meaning.
+TASK_V4 = TASK_V3 + """
+8. Repeat a background fact with exactly the meaning of its sentence: "classified at the finish" means the car reached
+   the end of the race in any position, not a podium. Do not combine or extend the facts.
+9. A feature listed under UP pushed the probability up and a feature listed under DOWN pushed it down; never swap them."""
+
 
 def _fmt(name, value):
     if value is None:
@@ -82,21 +90,48 @@ def _fmt(name, value):
     return f"{v:g}"
 
 
+def _n(v):
+    return int(v) if isinstance(v, float) and v.is_integer() else v
+
+
+def fact_sentence(template: str, row: dict, race: dict) -> str:
+    """One plain sentence per pre-race fact, so the explainer cannot misread a column name."""
+    if template == "pre_driver_circuit_record":
+        best = f"best finish there P{row['best_finish_here']}" if row.get("best_finish_here") else "no classified finish there"
+        return (f"Before this race, {row['driver']} had {row['previous_starts_here']} earlier race starts at {row['circuit']}, "
+                f"with {row['wins_here']} wins and {row['podiums_here']} podiums ({best}).")
+    if template == "pre_driver_season_so_far":
+        return (f"Earlier in the {race['year']} season, before this race, {row['driver']} started {row['races_this_season_before']} "
+                f"races and scored {_n(row['points_before'])} points, {row['wins_before']} wins and {row['podiums_before']} podiums.")
+    if template == "pre_constructor_reliability":
+        return (f"In {row['constructor']}'s last {row['recent_car_entries']} car entries before this race, "
+                f"{row['classified_finishes']} cars were classified at the finish (reached the end of the race in any position) "
+                f"and {row['podiums_in_those_entries']} finished on the podium.")
+    return ", ".join(f"{k}={v}" for k, v in row.items())
+
+
 def graph_facts(driver_id: int, race: dict | None, constructor_id: int | None) -> list[dict]:
     """Pre-race facts from the knowledge graph, restricted to races dated strictly before the scored race."""
     if race is None:
         return []
-    kg = get_kg()
+    try:
+        kg = get_kg()
+        return _graph_facts(kg, driver_id, race, constructor_id)
+    except Exception:  # noqa: BLE001  - graph down: explain without background facts
+        return []
+
+
+def _graph_facts(kg, driver_id, race, constructor_id):
     facts = []
     for name, params in [("pre_driver_circuit_record", {"driver_id": driver_id, "circuit_id": race["circuit_id"], "before_date": race["date"]}),
                          ("pre_driver_season_so_far", {"driver_id": driver_id, "before_date": race["date"], "season": race["year"]}),
                          ("pre_constructor_reliability", {"constructor_id": constructor_id, "before_date": race["date"]})]:
         if any(v is None for v in params.values()):
             continue
-        rows = get_kg().run(T[name].cypher, params) if kg else []
+        rows = kg.run(T[name].cypher, params)
         if rows and any(v not in (None, 0) for k, v in rows[0].items() if k not in ("driver", "circuit", "constructor")):
             facts.append({"template": name, "description": T[name].description, "cypher": T[name].cypher.strip(),
-                          "params": params, "row": rows[0]})
+                          "params": params, "row": rows[0], "sentence": fact_sentence(name, rows[0], race)})
     return facts
 
 
@@ -113,7 +148,10 @@ def build_messages(driver: str, race_label: str, row: dict, pred: dict, shap: di
     up = "\n".join(f"- {LABEL[f]} = {_fmt(f, row.get(f))}: +{v * 100:.1f} percentage points" for f, v in pos) or "- none"
     down = "\n".join(f"- {LABEL[f]} = {_fmt(f, row.get(f))}: {v * 100:.1f} percentage points" for f, v in neg) or "- none"
     glob = "\n".join(f"- {LABEL[g['feature']]} (mean |SHAP| {g['mean_abs_shap'] * 100:.1f} pp)" for g in global_imp[:6])
-    fact_lines = "\n".join(f"- {f['description']}: " + ", ".join(f"{k}={v}" for k, v in f["row"].items()) for f in facts) or "- none available"
+    if version >= 4:
+        fact_lines = "\n".join(f"- {f.get('sentence') or fact_sentence(f['template'], f['row'], {'year': ''})}" for f in facts) or "- none available"
+    else:
+        fact_lines = "\n".join(f"- {f['description']}: " + ", ".join(f"{k}={v}" for k, v in f["row"].items()) for f in facts) or "- none available"
     ctx = (f"### Context\nDriver: {driver}\nRace: {race_label}\n"
            f"Predicted podium probability: {pred['probability'] * 100:.1f}%\n"
            f"Predicted class: {'PODIUM' if pred['podium'] else 'NO PODIUM'} (decision threshold {pred['threshold'] * 100:.1f}%, chosen on validation in Milestone 1)\n"
@@ -124,7 +162,7 @@ def build_messages(driver: str, race_label: str, row: dict, pred: dict, shap: di
            f"Global SHAP importance found in Milestone 1 (300 test rows):\n{glob}\n"
            f"Pre-race facts from the knowledge graph (races strictly before this race):\n{fact_lines}")
     return [{"role": "system", "content": PERSONA},
-            {"role": "user", "content": ctx + "\n\n### Task\n" + {1: TASK, 2: TASK_V2}.get(version, TASK_V3)}]
+            {"role": "user", "content": ctx + "\n\n### Task\n" + {1: TASK, 2: TASK_V2, 3: TASK_V3}.get(version, TASK_V4)}]
 
 
 def fallback_explanation(row, pred, shap) -> str:
@@ -139,7 +177,7 @@ def fallback_explanation(row, pred, shap) -> str:
 def explain(driver_id: int, race: dict | None, constructor_id: int | None, row: dict, model_id: str, call_llm: bool = True,
             with_lime: bool = True, version: int | None = None):
     from ..config import EXPLAIN_PROMPT_VERSION
-    version = version or EXPLAIN_PROMPT_VERSION.get(model_id, 3)
+    version = version or EXPLAIN_PROMPT_VERSION.get(model_id, 4)
     pred = M.predict(row)
     shap = M.shap_local(row)
     facts = graph_facts(driver_id, race, constructor_id)
@@ -153,7 +191,8 @@ def explain(driver_id: int, race: dict | None, constructor_id: int | None, row: 
     text = res.text if res.ok else fallback_explanation(row, pred, shap)
     out = {"prediction": pred, "shap": shap, "facts": facts, "messages": msgs, "explanation": text, "ok": res.ok,
            "error": "" if res.ok else API_ERROR, "error_detail": res.error, "model": model_id, "latency_s": res.latency_s,
-           "input_tokens": res.input_tokens, "output_tokens": res.output_tokens}
+           "input_tokens": res.input_tokens, "output_tokens": res.output_tokens,
+           "unsupported_numbers": unsupported_numbers(text, " ".join(m["content"] for m in msgs)) if res.ok else []}
     if with_lime:
         out["lime"] = M.lime_local(row)
     return out
@@ -182,6 +221,40 @@ def mentioned_features(text: str) -> set[str]:
     return found
 
 
+UP_RE = re.compile(r"\b(up|boost\w*|rais\w*|increas\w*|add\w*|lift\w*|help\w*|support\w*|positive\w*|in favou?r)\b|\(\+|\+\d")
+DOWN_RE = re.compile(r"\b(down|lower\w*|reduc\w*|pull\w*|drag\w*|decreas\w*|negative\w*|hurt\w*|against|weigh\w*)\b|\(-|(?<![\w.])-\d")
+
+
+PP_RE = re.compile(r"([+-]?)\s?(\d+(?:\.\d+)?)\s*(?:pp\b|percentage[- ]points?|points? (?:up|down))")
+
+
+def direction_errors(text: str, contributions: dict) -> list[str]:
+    """Contributions quoted with the wrong direction. Every 'x pp' in the text is matched to the feature whose local SHAP
+    value it quotes (|SHAP| x 100 = x); its stated direction is the explicit sign, else the last up/down word before it in
+    the same sentence. A feature stated UP whose SHAP value is negative (or the reverse) is an error."""
+    t = _norm_text(text)
+    bad = []
+    for m in PP_RE.finditer(t):
+        val = float(m.group(2))
+        if val < 0.1:
+            continue
+        feats = [f for f, v in contributions.items() if abs(abs(v) * 100 - val) < 0.051]
+        signs = {contributions[f] > 0 for f in feats}
+        if len(signs) != 1:
+            continue                                       # the number matches no feature, or features of both signs
+        if m.group(1):
+            stated_up = m.group(1) == "+"
+        else:
+            before = re.split(r"[.;\n]", t[:m.start()])[-1]
+            ups, downs = [x.end() for x in UP_RE.finditer(before)], [x.end() for x in DOWN_RE.finditer(before)]
+            if not ups and not downs:
+                continue
+            stated_up = max(ups or [-1]) > max(downs or [-1])
+        if stated_up != signs.pop():
+            bad += feats
+    return sorted(set(bad))
+
+
 def fidelity(text: str, contributions: dict, k: int = 3) -> dict:
     """Do the features named in the explanation match the strongest local contributions?"""
     pos, neg = top_contributions(contributions, k)
@@ -192,4 +265,4 @@ def fidelity(text: str, contributions: dict, k: int = 3) -> dict:
     recall = len(named & top) / len(top) if top else 1.0
     precision = len(named & top_abs) / len(named) if named else 0.0
     return {"named": sorted(named), "top_local": sorted(top), "recall_top": round(recall, 3), "precision": round(precision, 3),
-            "causal_flag": bool(CAUSAL_RE.search(text))}
+            "causal_flag": bool(CAUSAL_RE.search(text)), "direction_errors": direction_errors(text, contributions)}

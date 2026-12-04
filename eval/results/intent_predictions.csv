@@ -6,7 +6,7 @@ On average where did Jenson Button finish at Interlagos?,driver_performance,circ
 Which racer collected the most podium finishes between 2005 and 2009?,driver_performance,driver_performance,driver_performance,driver_performance,driver_performance,driver_performance,driver_performance
 How often did Kimi Raikkonen fail to finish in 2015?,driver_performance,driver_performance,driver_performance,driver_performance,rephrase,driver_performance,driver_performance
 What was Ferrari's points haul in 2022?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance
-How dependable were McLaren's cars from 2015 to 2017?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,rephrase,constructor_performance
+How dependable were McLaren's cars from 2015 to 2017?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,season_history,constructor_performance
 Count Red Bull's victories in 2013,constructor_performance,constructor_performance,constructor_performance,constructor_performance,rephrase,constructor_performance,constructor_performance
 How many times did a Williams finish on the podium between 2014 and 2016?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,driver_performance,constructor_performance,constructor_performance
 Which constructor had the best finishing record across 2010-2013?,constructor_performance,constructor_performance,constructor_performance,constructor_performance,constructor_performance,rephrase,constructor_performance
@@ -14,7 +14,7 @@ Number of retirements for Haas in 2019,constructor_performance,constructor_perfo
 Did Sebastian Vettel or Mark Webber finish in front more often?,head_to_head,head_to_head,head_to_head,head_to_head,head_to_head,rephrase,head_to_head
 Leclerc against Sainz at Ferrari: who came out on top?,head_to_head,head_to_head,head_to_head,head_to_head,rephrase,head_to_head,head_to_head
 How does Bottas stack up against Hamilton as teammates?,head_to_head,head_to_head,head_to_head,head_to_head,rephrase,head_to_head,head_to_head
-Pit Alonso against Raikkonen in their Ferrari years,head_to_head,head_to_head,rephrase,head_to_head,head_to_head,pit_stops,head_to_head
+Pit Alonso against Raikkonen in their Ferrari years,head_to_head,head_to_head,rephrase,head_to_head,head_to_head,pit_stops,season_history
 Rosberg or Hamilton - who had the upper hand in 2016?,head_to_head,head_to_head,rephrase,head_to_head,head_to_head,head_to_head,head_to_head
 Norris compared with Piastri in 2024,head_to_head,head_to_head,head_to_head,head_to_head,podium_prediction,head_to_head,head_to_head
 Who took victory at the 2017 Singapore Grand Prix?,race_facts,race_facts,race_facts,race_facts,race_facts,race_facts,race_facts
@@ -46,16 +46,16 @@ How many different drivers took part in the 2017 season?,season_history,rephrase
 Who moved to a new team between 2022 and 2023?,season_history,rephrase,season_history,season_history,season_history,season_history,season_history
 Which team finished top of the 2005 constructors' points?,season_history,constructor_performance,season_history,season_history,season_history,season_history,season_history
 How many rounds made up the 2019 calendar?,season_history,season_history,season_history,season_history,season_history,rephrase,season_history
-Give me the top 3 of the 2003 drivers' championship,season_history,season_history,rephrase,season_history,rephrase,podium_prediction,podium_prediction
+Give me the top 3 of the 2003 drivers' championship,season_history,season_history,rephrase,season_history,rephrase,rephrase,season_history
 What is Lewis Hamilton's date of birth?,driver_profile,driver_profile,driver_profile,driver_profile,rephrase,driver_profile,driver_profile
 Where does Valtteri Bottas come from?,driver_profile,driver_performance,driver_profile,driver_profile,driver_performance,driver_profile,driver_profile
-Which constructors did Sergio Perez race for?,driver_profile,driver_performance,rephrase,rephrase,rephrase,driver_profile,driver_profile
+Which constructors did Sergio Perez race for?,driver_profile,driver_profile,rephrase,driver_profile,rephrase,rephrase,season_history
 When did Mick Schumacher make his first start?,driver_profile,driver_performance,driver_profile,driver_profile,driver_profile,driver_profile,driver_profile
 What race number does Yuki Tsunoda use?,driver_profile,driver_profile,driver_profile,driver_profile,podium_prediction,driver_profile,driver_profile
 Give me a profile of Nico Hulkenberg,driver_profile,driver_performance,driver_profile,driver_profile,rephrase,driver_profile,driver_profile
 Estimate Sainz's chance of a top three at the 2024 Australian Grand Prix,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
 Will Russell be on the podium at Silverstone 2024 if he starts on pole?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
-What are Leclerc's podium chances at the 2023 Monaco Grand Prix?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
+How likely is Leclerc to finish in the top three at Monaco in 2023?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
 What does the model say about Alonso at the 2023 Bahrain Grand Prix from 5th?,podium_prediction,race_facts,podium_prediction,podium_prediction,rephrase,podium_prediction,podium_prediction
 How likely is a top-3 result for Perez at the 2023 Azerbaijan Grand Prix?,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction
 Podium probability for Hamilton at the 2024 Belgian Grand Prix,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction,podium_prediction

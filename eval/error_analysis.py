@@ -28,14 +28,40 @@ HISTORY = """### Failures found during development and fixed (with the fix)
 | query | "Who finished last in the 2020 Italian Grand Prix?" → `race_results` with only the podium rows, so the last finisher was not in the context | only "top N", "results" and "finished fourth…sixth" widened the template's `$limit`; every other race question got the podium | "finished last / at the back" now returns the whole classification (`LIMIT 40`); seventh–tenth widen it too; regression test in `tests/` |
 | hallucination | follow-up "And in 2020?" answered with "the 2020 French Grand Prix fastest lap" (gpt-oss, few-shot v1) | elliptical question + the last few-shot example was about a fastest lap | prompt v2: standalone rewrite of follow-ups, few-shot order changed (see before/after) |
 
-### Failures found by probing the final system (not fixed, listed under the limitations)
+### Failures found by probing the system with ~120 new questions on the real graph (fixed; regression tests in `tests/`)
+
+| Stage | Example | Cause | Fix |
+|---|---|---|---|
+| query | "Which driver scored the most points at Monza?" → `circuit_info` | no points-at-a-circuit ranking | `driver_leaderboard` takes the circuit (and the team) as a filter; "most points / podiums at <circuit>" routes there |
+| intent | "What was Verstappen's average finishing position in 2023?" → qualifying_grid | "average … position" was closer to the qualifying examples | qualifying_grid and pit_stops now need keyword evidence (qualif…, pole, grid, pit, stop…); without it the rule result is used |
+| entity | "When was Fittipaldi born?" → the constructor Fittipaldi | team names were matched before surnames | person context (born, age, nationality, debut…) makes a surname-team a driver, so the assistant asks which Fittipaldi; a name right after "for / with / joined" stays the team ("Who drove for McLaren in 2020?") |
+| intent | "Who won the 2021 championship?" → race_facts, asks "which race?" | "who won" + year looked like a race question | championship / title / standings with no Grand Prix named → season_history |
+| query | "Ferrari or Mercedes in 2018?", "Who drove for McLaren in 2020?", "Which circuits are in Spain?" | no template compared two teams, listed a team's drivers or a country's circuits | three new templates: `constructor_compare`, `season_drivers`, `country_circuits` (33 in total); a second team and a country are extracted |
+| entity | "Who won in Bahrain 2022?", "pole in Singapore 2023" → asked for the race | city / country names of a circuit were not aliases | every city or country with exactly one circuit is a circuit alias (unresolved names went from 39 to 5, the genuinely shared ones) |
+| entity | "Compare Schumacher and Verstappen" → "Michael" → asked again; "Predict Schumacher … from P3" → "Michael" lost the P3 | the clarification reply replaced the original extraction | the reply resolves only the ambiguous mention; details in the original (grid, other drivers) are kept; a still-ambiguous second name is asked next |
+| session | "How many wins did Hamilton have in 2018?" → "And Verstappen?" asked Max or Jos | ambiguity resolution ignored the cached season | a follow-up without its own season narrows ambiguous names with the cached seasons; "compare him with …" narrows with the cached driver |
+| session | "Who finished ahead more often?" → "Hamilton and Rosberg" → asked again | a two-driver reply filled one slot, then the leaderboard rule dropped it | the reply fills both driver slots and counts as named |
+| intent | "What engine…", "How tall…", "Who is his brother?", "How many championships…" → answered from unrelated rows | topics outside the graph had no out-of-scope pattern | out-of-scope patterns for engines, height / weight, family, ownership and title counts (titles are not in the graph) |
+| session | "Hello", "What can you do?" → refused as out of scope | no small-talk handling | a short help text, no retrieval, cache kept |
+| UI | changing the driver in the prediction view kept the old driver's features; switching views erased the form; Neo4j down → traceback | features were loaded once per chat prefill; Streamlit drops widget state of hidden widgets | reload on every driver / race change ("Reset to data" button); form keys re-assigned each run; graph errors become a message |
+| LLM | gpt-oss-20b read the team's "cars classified at the finish" count as top-three finishes; ALLaM swapped UP and DOWN contributors | the graph facts were raw JSON | explanation prompt v4: facts as plain sentences, rules on fact meaning and direction; a grounding check marks numbers not in the prompt |
+
+### Held-out QA set (written after the fixes above, run once before any change)
+
+| Stage | Example | Cause | Fix (after the run; the first-run score is the one reported) |
+|---|---|---|---|
+| intent | "Who qualified fastest for the 2019 Japanese Grand Prix?" → race_facts | "qualified fastest" is not a pole phrase in the examples | a race question that mentions qualifying or pole and no result word is a qualifying question |
+| entity | "Who moved to a different team going from 2018 into 2019?" → asked for the second season | "from 2018 into 2019" was not read as a range | "into" joins a year range |
+| query | "For which constructor did Michael Schumacher race in 1995?" → career profile | "constructor" did not select the per-season template | "constructor / car" select `driver_by_season` like "team" |
+
+### Remaining failures (not fixed, listed under the limitations)
 
 | Stage | Example | Cause |
 |---|---|---|
-| query | "Which driver scored the most points at Monza?" → `circuit_info` (location, races held) | the intent is right, but there is no points-at-a-circuit ranking template; `circuit_top_winners` ranks by wins, and the router falls back to `circuit_info` |
-| intent | "What was Verstappen's average finishing position in 2023?" → qualifying_grid | "average … position" is closer to the qualifying patterns and examples than to "finish" |
-| entity | "When was Fittipaldi born?" → the constructor Fittipaldi's record | "Fittipaldi" is a team name and the surname of four drivers; team names are matched first, so no driver is extracted and no clarification is asked |
-| intent | "Who won the 2021 championship?" → race_facts, then asks "which race?" | "who won" + a year looks like a race question; the season patterns expect "led the championship" or "points leader" |
+| entity | "Who won the British GP last year?" → asks which year | relative dates ("last year") are not resolved; the graph ends in 2024 |
+| entity | "Compare Schumacher and Verstappen" → Michael → narrows Verstappen to Jos | the namesake rule keeps the driver whose career overlaps the chosen one; Michael and Max never raced together, so the other reading is no data |
+| intent | "How many laps is the Monaco Grand Prix?" → asked to rephrase | lap counts are not in the graph schema; the message has F1 words, so it is not refused either |
+| intent | "Who is in charge of the Mercedes team right now?" → Mercedes' record | the labelled-set error; "in charge of" was deliberately not added, so the test set is not tuned to |
 """
 
 
@@ -43,6 +69,11 @@ def main():
     st = pd.read_csv(os.path.join(RESULTS, "qa_pipeline_stages.csv"))
     out = ["# Error analysis", "", "## QA test set: failures by stage (deployed system)", ""]
     out.append(f"{len(st)} conversations; correct up to retrieval: {st['stage_ok'].mean():.1%}.")
+    h1 = os.path.join(RESULTS, "qa_pipeline_stages_heldout_run1.csv")
+    if os.path.exists(h1):
+        h, hn = pd.read_csv(h1), pd.read_csv(os.path.join(RESULTS, "qa_pipeline_stages_heldout.csv"))
+        out.append(f"Held-out set ({len(h)} conversations, new wordings, nothing tuned on it before the run): "
+                   f"{h['stage_ok'].mean():.1%} on the first run; {hn['stage_ok'].mean():.1%} after the three fixes listed below.")
     bad = st[~st["stage_ok"]]
     if len(bad):
         out.append("")
@@ -89,7 +120,7 @@ def main():
                 out.append(f"* **{stage}** · `{r.model}` ({r.style}-shot) · {r.item}: \"{str(r.answer)[:220]}\"{note}")
         out.append("")
     out.append(HISTORY)
-    open(os.path.join(RESULTS, "error_analysis.md"), "w").write("\n".join(out))
+    open(os.path.join(RESULTS, "error_analysis.md"), "w", encoding="utf-8").write("\n".join(out))
     print("\n".join(out))
 
 

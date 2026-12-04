@@ -40,6 +40,11 @@ def init_state():
 
 init_state()
 ss = st.session_state
+# Streamlit drops a widget's value when the widget is not drawn (e.g. while the Chat view is shown). Re-assigning the
+# prediction-form keys on every run keeps what the user entered when they switch views and come back.
+for _k in list(ss.keys()):
+    if isinstance(_k, str) and _k.startswith(("f_", "flag_", "pred_driver", "pred_race")):
+        ss[_k] = ss[_k]
 
 
 @st.cache_resource(show_spinner=False)
@@ -179,6 +184,8 @@ def render_turn(turn):
     with st.chat_message("user"):
         st.write(turn.message)
     with st.chat_message("assistant"):
+        if turn.trace.get("answering"):
+            st.caption(f"Answering: *{turn.trace['answering']}*")
         if turn.kind == "answer":
             cols = st.columns(len(turn.answers))
             for col, a in zip(cols, turn.answers):
@@ -189,11 +196,16 @@ def render_turn(turn):
                     st.write(a["text"])
                     if a["ok"]:
                         st.caption(f"{a['latency_s']:.2f}s · {a['input_tokens']} in / {a['output_tokens']} out tokens")
+                    if a.get("unsupported_numbers"):
+                        st.warning("Grounding check: " + ", ".join(map(str, a["unsupported_numbers"][:6])) +
+                                   " is not in the retrieved results. Trust the raw results in the trace below.")
             render_trace(turn.trace)
         elif turn.kind == "no_data":
             st.warning(turn.text)
             if turn.trace.get("cypher"):
                 render_trace(turn.trace)
+        elif turn.kind == "error":
+            st.error(turn.text)
         elif turn.kind == "refusal":
             st.info(turn.text)
         elif turn.kind == "prediction":
@@ -220,6 +232,8 @@ def chat_view():
             ss.prefill = turn.prefill
             ss.pred_result = None
             ss.pop("form_loaded_for", None)
+            ss["pred_driver"] = turn.prefill.get("driver_id")
+            ss["pred_race"] = turn.prefill.get("race_id")
             ss.view = "Prediction"
         st.rerun()
 
@@ -238,22 +252,31 @@ def prediction_view():
     drivers = sorted([d for d in tables["drivers"].values() if (d.get("last_year") or 0) >= 1994], key=lambda d: (-d["last_year"], d["surname"]))
     driver_ids = [d["id"] for d in drivers]
     pre = ss.prefill or {}
-
-    c1, c2, c3 = st.columns([1.2, 1.4, 1])
-    d_idx = driver_ids.index(pre["driver_id"]) if pre.get("driver_id") in driver_ids else 0
-    driver_id = c1.selectbox("Driver", driver_ids, index=d_idx, format_func=E.describe_driver)
     races = [r for r in tables["races"] if r["year"] >= 1994]
     race_opts = [None] + [r["id"] for r in reversed(races)]
-    r_idx = race_opts.index(pre.get("race_id")) if pre.get("race_id") in race_opts else 0   # no prefill -> None (first option)
-    race_id = c2.selectbox("Race (optional)", race_opts, index=r_idx,
+    if pre.get("driver_id") and pre["driver_id"] not in driver_ids and ss.get("pred_driver") == pre["driver_id"]:
+        st.warning(f"{E.driver_name(pre['driver_id'])} last raced before 1994; the Milestone 1 model covers 1994-2024 only. "
+                   "Choose a driver below.")
+    if pre.get("race_id") and pre["race_id"] not in race_opts and ss.get("pred_race") == pre["race_id"]:
+        st.warning(f"The {E.race_label(pre['race_id'])} is before 1994, outside the Milestone 1 model's data. Choose a race below.")
+    if ss.get("pred_driver") not in driver_ids:
+        ss["pred_driver"] = driver_ids[0]
+    if ss.get("pred_race") not in race_opts:
+        ss["pred_race"] = None
+
+    c1, c2, c3 = st.columns([1.2, 1.4, 1])
+    driver_id = c1.selectbox("Driver", driver_ids, key="pred_driver", format_func=E.describe_driver)
+    race_id = c2.selectbox("Race (optional)", race_opts, key="pred_race",
                            format_func=lambda r: "— no specific race / a future race —" if r is None else E.race_label(r))
     race = E.race_by_id(race_id) if race_id else None
-    load_key = (driver_id, race_id, pre.get("grid_pos"), pre.get("quali_pos"), bool(pre.get("pit_lane_start")))
-    if c3.button("Pre-fill from data", width="stretch") or ss.get("form_loaded_for") is None or \
-            (ss.prefill and ss.get("form_loaded_for") != load_key and pre.get("driver_id") == driver_id and pre.get("race_id") == race_id):
-        user_grid = pre.get("grid_pos") if pre.get("driver_id") == driver_id else None
-        user_quali = pre.get("quali_pos") if pre.get("driver_id") == driver_id else None
-        values, source, flags, info = prefill(driver_id, race, pre.get("constructor_id"), user_grid, user_quali, bool(pre.get("pit_lane_start")))
+    # details from the chat message apply only to the driver and race they were given for
+    chat = pre if (pre.get("driver_id") == driver_id and pre.get("race_id") == race_id) else {}
+    load_key = (driver_id, race_id, chat.get("grid_pos"), chat.get("quali_pos"), bool(chat.get("pit_lane_start")))
+    # (re)load whenever the driver or race changes, so the features always belong to the selected pair
+    reset = c3.button("Reset to data", width="stretch", help="Discard your edits and reload the values for this driver and race")
+    if reset or ss.get("form_loaded_for") != load_key:
+        values, source, flags, info = prefill(driver_id, race, chat.get("constructor_id"), chat.get("grid_pos"),
+                                              chat.get("quali_pos"), bool(chat.get("pit_lane_start")))
         for s in SPECS:
             if s.kind == "derived":
                 continue
@@ -318,12 +341,15 @@ def prediction_view():
             ss.pred_result = {"errors": errors}
         else:
             with st.spinner("Scoring, computing SHAP and LIME, retrieving pre-race graph facts, asking the model…"):
-                cons = info.get("constructor_id") or pre.get("constructor_id")
+                cons = info.get("constructor_id") or chat.get("constructor_id")
                 out = explain(driver_id, race, cons, row, expl_model)
                 actual = None
                 if race:
-                    rows = get_kg().run(T["actual_result"].cypher, {"driver_id": driver_id, "race_id": race["id"]})
-                    actual = rows[0] if rows else None
+                    try:
+                        rows = get_kg().run(T["actual_result"].cypher, {"driver_id": driver_id, "race_id": race["id"]})
+                        actual = rows[0] if rows else None
+                    except Exception:  # noqa: BLE001  - graph down: the prediction itself does not need it
+                        actual = None
                 ss.pred_result = {"out": out, "row": row, "actual": actual, "driver": E.driver_name(driver_id),
                                   "race": E.race_label(race["id"]) if race else None}
                 log_prediction(ss.session, ss.pred_result["driver"], ss.pred_result["race"], row,
@@ -343,7 +369,8 @@ def prediction_view():
     m2.metric("Predicted class", "PODIUM" if pred["podium"] else "NO PODIUM", help=f"threshold {pred['threshold']:.3f}")
     if res["actual"]:
         a = res["actual"]
-        m3.metric("Actual finish", f"P{a['finish_position']}" + (" 🏆" if a["finish_position"] <= 3 else ""), help=a["status"])
+        fp = a.get("finish_position")
+        m3.metric("Actual finish", f"P{fp}" + (" 🏆" if fp and fp <= 3 else "") if fp else "—", help=a.get("status"))
     else:
         m3.metric("Actual finish", "unknown", help="race not in the knowledge graph (or no race selected)")
     left, right = st.columns([1.1, 1])
@@ -369,12 +396,15 @@ def prediction_view():
         if not out["ok"]:
             st.error(API_ERROR)
         st.write(out["explanation"])
+        if out.get("unsupported_numbers"):
+            st.warning("Grounding check: " + ", ".join(map(str, out["unsupported_numbers"][:6])) +
+                       " is not in the model output or the graph facts given to the language model.")
         st.caption("Contributions show what the model relies on – they are not causes of a podium.")
         with st.expander("Pre-race graph facts used (strictly before the race date)"):
             if not out["facts"]:
                 st.caption("none")
             for f in out["facts"]:
-                st.markdown(f"**{f['template']}** – {f['description']}")
+                st.markdown(f"**{f['template']}** – {f.get('sentence') or f['description']}")
                 st.json(f["row"], expanded=False)
                 st.code(f["cypher"], language="cypher")
         with st.expander("Explanation prompt"):

@@ -28,9 +28,11 @@ ZERO_SHOT_MODELS = {"allam-2-7b"}
 # models; v3 (placeholders instead of example names, which the 7B model copied) for allam-2-7b.
 PROMPT_VERSION = {"allam-2-7b": 3}
 DEFAULT_PROMPT_VERSION = 2
-# Explanation prompt per model (eval/results/explanations_summary.csv): v3 (placeholders instead of an example phrase
-# that the 7B model copied) was evaluated on all four models; no causal wording from the larger models, so all use v3.
-EXPLAIN_PROMPT_VERSION = {"openai/gpt-oss-120b": 3, "allam-2-7b": 3, "openai/gpt-oss-20b": 3, "qwen/qwen3.8-27b": 3}
+# Explanation prompt per model (eval/results/explanations_summary.csv, 7 cases x 4 prompt versions): among the
+# plain-language prompts (v2-v4), v4 (graph facts as sentences, rules on fact meaning and UP/DOWN) gives the 20B and
+# Qwen models their best SHAP recall with every number grounded; the 120B and 7B models keep v3 (v4 lowered the 120B's
+# recall and the 7B's grounding).
+EXPLAIN_PROMPT_VERSION = {"openai/gpt-oss-120b": 3, "allam-2-7b": 3, "openai/gpt-oss-20b": 4, "qwen/qwen3.8-27b": 4}
 DEFAULT_MODEL_A = "openai/gpt-oss-20b"
 DEFAULT_MODEL_B = "qwen/qwen3.8-27b"
 

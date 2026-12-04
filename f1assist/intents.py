@@ -55,6 +55,7 @@ EXAMPLES = {
         "Verstappen vs Perez in 2023", "How did Alonso do against Massa as teammates?",
         "Head to head between Leclerc and Sainz", "Was Button better than Hamilton when they were teammates?",
         "Who beat whom more often, Vettel or Webber?", "Russell versus Albon in 2019 and 2020",
+        "Did McLaren or Williams score more points in 1990?",
     ],
     "race_facts": [
         "Who won the 2019 German Grand Prix?", "Who was on the podium at the 2021 Abu Dhabi Grand Prix?",
@@ -68,6 +69,7 @@ EXAMPLES = {
         "Which races took place at the Red Bull Ring in 2020?", "When was the first race at the Circuit of the Americas?",
         "In which country is the Hungaroring?", "List the races held at Silverstone since 2015",
         "Which driver has the most wins at Spa?",
+        "Which circuits in Spain have hosted a Grand Prix?", "Who scored the most points at Suzuka?",
     ],
     "qualifying_grid": [
         "How many pole positions did Hamilton get in 2015?", "Who was on pole at the 2021 Monaco Grand Prix?",
@@ -86,6 +88,9 @@ EXAMPLES = {
         "Which drivers changed teams between 2020 and 2021?", "Which constructor scored the most points in 2014?",
         "How many races were held in the 2021 season?", "Show the 2016 drivers' points table",
         "Who were the top five in the 2012 standings?", "Who switched teams from 2018 to 2019?",
+        # added after probing: championship winners and team line-ups were read as race questions / driver profiles
+        "Who won the 1998 drivers' championship?", "Who was world champion in 2011?",
+        "Who drove for Williams in 2019?", "Which drivers raced for Renault in 2005?",
     ],
     "driver_profile": [
         "Which teams has Alonso driven for?", "When did Kimi Raikkonen make his debut?", "What nationality is Oscar Piastri?",
@@ -115,8 +120,13 @@ OOS_RE = re.compile(
     r"\b(weather|rain(ing|y)?|temperature|forecast for|tyres?|tires?|compounds?|salary|salaries|earns?|earning|net worth|paid|"
     r"contract|sponsors?|girlfriend|wife|married|instagram|twitter|tickets?|livery|horsepower|top speed|laps? led|led .* laps|"
     r"overtakes?|overtaking|sprint|laps? \w+ \w+ lead|laps? led|led the most laps|penalt(y|ies)|safety car|team principal|boss|interview|podcast|stream|tv|lap record|"
-    r"telemetry|drs|setup|f2|formula 2|indycar|motogp|nascar|football|soccer|champions league|nba|recipe|poem|joke|"
-    r"stocks?|bitcoin|movie|song|capital of|restaurant|hotel|news|rumou?rs?|budget cap|cost cap|helmet|merch)\b")
+    r"telemetry|drs|setup|f2|formula 2|indycar|motogp|nascar|football\w*|soccer|champions league|nba|recipe|poem|joke|"
+    r"stocks?|bitcoin|movie|song|capital of|restaurant|hotel|news|rumou?rs?|budget cap|cost cap|helmet|merch|"
+    r"engines?|power units?|gearbox|tall|height|weighs?|weight|brother|sister|father|mother|son|daughter|family|"
+    r"ceo|owner|owns|how many (world )?(championships|titles)|world titles)\b")
+# greetings / help requests: answered with what the assistant can do (no retrieval, cache kept)
+SMALLTALK_RE = re.compile(r"^\s*(hi|hello|hey|thanks?|thank you|thx|ok(ay)?|good (morning|evening)|bye|help|"
+                          r"what can you do|who are you|how do(es)? (this|it|you) work)\b[\s!?.]*$", re.I)
 F1_WORDS_RE = re.compile(
     r"\b(f1|formula ?1|formula one|grand prix|gp|race|races|raced|racing|driver|drivers|team|teams|constructor|constructors|"
     r"circuit|track|pole|poles|podium|podiums|pit|pits|qualif\w*|grid|championship|champion|season|win|wins|won|points|"
@@ -204,6 +214,16 @@ def rule_scores(text: str, ex: Extraction) -> dict:
         s["driver_performance"] += 1
     if nd >= 1 and re.search(r"\b(tell me about|who is)\b", t):
         s["driver_profile"] += 3      # "who is ..." asks for a driver's profile only when a driver is named
+    team_link = re.search(r"\b(drive|drove|driven|driving|race|raced|racing) for\b|\bteams? did\b", t)
+    if team_link and nd >= 1:
+        s["driver_profile"] += 3      # "What team did Hamilton drive for in 2012?"
+    if team_link and nd == 0 and ex.constructor is not None:
+        s["season_history"] += 4      # "Who drove for McLaren in 2020?" = a team's line-up, not a driver profile
+        s["driver_profile"] = 0
+    if ex.constructor2 is not None and nd == 0:
+        s["head_to_head"] += 3        # "Did Ferrari or Mercedes score more points in 2018?"
+    if ex.country is not None and ex.circuit is None and re.search(r"\b(circuits?|tracks?|venues?)\b", t):
+        s["circuit_facts"] += 3       # "Which circuits are in Italy?"
     if re.search(r"\b(which|what) (driver|drivers)\b.*\b(most|fewest)\b", t) and nd == 0:
         s["driver_performance"] += 1
     if s["podium_prediction"] and nd == 0 and not re.search(r"predict|model", t):
@@ -284,6 +304,9 @@ def classify_embedding(text: str, ex: Extraction | None = None, cached_intent: s
     if cached_intent and followup and not names_new_intent:
         return IntentResult(cached_intent, "embedding", b1, s, "follow-up without a new intent keeps the cached intent", True)
     oos_evidence = bool(OOS_RE.search(text.lower())) or not has_f1_signal(text, ex)
+    if not has_f1_signal(text, ex):
+        # evidence, not similarity: no Formula 1 entity and no Formula 1 word at all ("Who is the best footballer?")
+        return IntentResult("out_of_scope", "embedding", b1, s, "no Formula 1 entity or vocabulary in the message")
     if b1 < min_score:
         if oos_evidence:
             return IntentResult("out_of_scope", "embedding", b1, s, "low similarity AND out-of-scope evidence (topic keyword / no F1 content)")
@@ -298,10 +321,57 @@ def classify_embedding(text: str, ex: Extraction | None = None, cached_intent: s
     return IntentResult(best, "embedding", b1, s, f"nearest intent {best} ({b1:.2f}, next {second} {b2:.2f})", followup)
 
 
+# Keyword evidence an intent cannot do without: a message routed to pit stops must mention a stop, one routed to
+# qualifying must mention qualifying / pole / grid / places gained. Found by probing: "What was Verstappen's average
+# finishing position in 2023?" is nearest to the qualifying example "...average qualifying position in 2020?".
+EVIDENCE = {
+    "qualifying_grid": re.compile(r"\b(qualif\w*|poles?|pole[- ]?sitter|grid|q[123]|front row|gain\w*|places|made up|climb\w*|"
+                                  r"start(s|ed|ing)? (from|on|in)|line[sd]? up|positions? (gained|made))\b"),
+    "pit_stops": re.compile(r"\b(pit\w*|stops?|crew|tyre change|in the pits)\b"),
+}
+CHAMPION_RE = re.compile(r"\b(championship|champion|title|standings)\b")
+
+
+def structural_intent(text: str, ex: Extraction) -> str | None:
+    """Entity structures that decide the intent whatever the wording is closest to."""
+    t = text.lower()
+    nd = len(ex.drivers)
+    if ex.constructor2 is not None and nd == 0 and not re.search(r"chang|switch|mov", t):
+        return "head_to_head"                                  # two teams compared
+    if ex.constructor is not None and nd == 0 and re.search(r"\b(drive|drove|driven|race|raced|racing) for\b|\bline-?ups?\b", t):
+        return "season_history"                                # a team's drivers in a season
+    if nd == 1 and ex.constructor is None and re.search(r"\b(which|what) (teams?|constructors?)\b", t) and \
+            re.search(r"\b(drive|drove|driven|driving|race|raced|racing)\b", t):
+        return "driver_profile"                                # "What team did Hamilton drive for in 2012?"
+    if ex.country is not None and ex.circuit is None and re.search(r"\b(circuits?|tracks?|venues?)\b", t):
+        return "circuit_facts"
+    return None
+
+
 def classify_hybrid(text: str, ex: Extraction | None = None, cached_intent: str | None = None) -> IntentResult:
-    """Embedding decision first; when it abstains, a confident rule match (score >= 2) is used instead."""
+    """Embedding decision first; when it abstains, a confident rule match (score >= 2) is used instead.
+    Two deterministic checks run on top: entity structures that fix the intent, and keyword evidence that an
+    intent needs (an embedding guess without that evidence is replaced by the rules, or a rephrase request)."""
     ex = ex or extract(text)
     e = classify_embedding(text, ex, cached_intent)
+    t = text.lower()
+    if e.intent not in (None, "out_of_scope") and not e.followup:
+        s = structural_intent(text, ex)
+        if s and s != e.intent:
+            return IntentResult(s, "hybrid(structure)", e.confidence, e.scores, f"entity structure overrides embedding {e.intent}")
+        if e.intent == "race_facts" and re.search(r"\b(qualif\w*|pole|pole[- ]?sitter)\b", t) and \
+                not re.search(r"\b(won|wins?|winner|finish\w*|podium|result\w*|retire\w*)\b", t):
+            return IntentResult("qualifying_grid", "hybrid(evidence)", e.confidence, e.scores,
+                                "asks about qualifying, not the race result")
+        if e.intent == "race_facts" and CHAMPION_RE.search(t) and not ex.race_names and ex.circuit is None:
+            return IntentResult("season_history", "hybrid(evidence)", e.confidence, e.scores,
+                                "asks about a championship, not one race (no Grand Prix named)")
+        if e.intent in EVIDENCE and not EVIDENCE[e.intent].search(t):
+            r = classify_rules(text, ex, cached_intent)
+            if r.intent not in (None, e.intent) and r.confidence >= 1:
+                return IntentResult(r.intent, "hybrid(evidence)", r.confidence, r.scores,
+                                    f"embedding chose {e.intent} but the message has no {e.intent} keyword; rules: {r.reason}")
+            return IntentResult(None, "hybrid(evidence)", e.confidence, e.scores, f"no {e.intent} keyword in the message")
     if e.intent is not None:
         return e
     r = classify_rules(text, ex, cached_intent)

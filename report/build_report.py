@@ -3,7 +3,6 @@ the results), writes report.md, then renders Milestone3_Report.pdf (pandoc -> HT
 import json
 import os
 import re
-import shutil
 import subprocess
 import sys
 
@@ -37,7 +36,7 @@ def llm_table(path):
 def main():
     t = open(os.path.join(HERE, "report_template.md"), encoding="utf-8").read()
     notes = json.load(open(os.path.join(HERE, "notes.json"), encoding="utf-8")) if os.path.exists(os.path.join(HERE, "notes.json")) else {}
-    meta = json.load(open(os.path.join(ROOT, "models", "metadata.json")))
+    meta = json.load(open(os.path.join(ROOT, "models", "metadata.json"), encoding="utf-8"))
     m = meta["test_metrics"]
     from f1assist.kg import get_kg
     from f1assist.templates import T
@@ -49,28 +48,42 @@ def main():
         nodes, rels = 51113, 163510
     rep = {"KG_NODES": f"{nodes:,}", "KG_RELS": f"{rels:,}", "N_TEMPLATES": str(len(T)), "THRESHOLD": f"{meta['threshold']:.3f}",
            "M1_METRICS": f"PR-AUC {m['PR-AUC']:.3f}, ROC-AUC {m['ROC-AUC']:.3f}, F1 {m['F1']:.3f}, threshold {meta['threshold']:.3f}"}
-    rep["QUESTION_TYPES"] = open(os.path.join(RES, "question_types.md")).read()
+    rep["QUESTION_TYPES"] = open(os.path.join(RES, "question_types.md"), encoding="utf-8").read()
 
-    intents = json.load(open(os.path.join(RES, "intent_summary.json")))
+    intents = json.load(open(os.path.join(RES, "intent_summary.json"), encoding="utf-8"))
     it = pd.DataFrame([{"Approach": r["approach"], "Accuracy": pct(r["accuracy"]), "Asked to rephrase": pct(r["abstained"]),
                         "Accuracy when answering": pct(r["accuracy_when_answering"]), "ms / question": r["ms_per_question"]} for r in intents])
     rep["INTENT_TABLE"] = md(it)
     by = {r["approach"]: r for r in intents}
-    emb, hyb, rules = by["embedding (bge-small, masked)"], by["hybrid (deployed)"], by["rule-based"]
+    emb, hyb = by["embedding (bge-small, masked)"], by["hybrid (deployed)"]
     rep.update(EMB_PREC=pct(emb["accuracy_when_answering"]), EMB_ABST=pct(emb["abstained"]), HYB_ACC=pct(hyb["accuracy"]),
                NOMASK_ACC=pct(by["embedding (bge-small, NOT masked)"]["accuracy"]), MINILM_ACC=pct(by["embedding (all-MiniLM-L6-v2, masked)"]["accuracy"]))
-    run1 = {r["approach"]: r for r in json.load(open(os.path.join(RES, "intent_summary_run1_before_possessive_fix.json")))}
+    run1 = {r["approach"]: r for r in json.load(open(os.path.join(RES, "intent_summary_run1_before_possessive_fix.json"), encoding="utf-8"))}
     rep["INTENT_RUN1"] = " / ".join(pct(run1[k]["accuracy"]) for k in ("rule-based", "embedding (bge-small, masked)", "hybrid (deployed)"))
     rep["INTENT_RUN2"] = " / ".join(pct(by[k]["accuracy"]) for k in ("rule-based", "embedding (bge-small, masked)", "hybrid (deployed)"))
     rep["INTENT_CM_NOTE"] = ("Confusion matrices of all three approaches: `report/figures/intent_cm_rule_based.png`, `intent_cm_embedding.png`, "
                              "`intent_cm_hybrid.png` (CSV in `eval/results/intent_confusion_*.csv`). "
-                             f"Per-class recall of the hybrid: " + ", ".join(f"{k} {v:.2f}" for k, v in hyb["per_class_recall"].items()) + ".")
+                             "Per-class recall of the hybrid: " + ", ".join(f"{k} {v:.2f}" for k, v in hyb["per_class_recall"].items()) + ".")
 
     v1, v2 = pd.read_csv(os.path.join(RES, "llm_summary_v1.csv")), pd.read_csv(os.path.join(RES, "llm_summary_v2.csv"))
     rep["LLM_V1"] = md(llm_table(os.path.join(RES, "llm_summary_v1.csv")))
     rep["LLM_V2"] = "**Second run (prompt v2), same 36 contexts:**\n\n" + md(llm_table(os.path.join(RES, "llm_summary_v2.csv")))
     v3p = os.path.join(RES, "llm_summary_v3.csv")
     rep["LLM_V3"] = md(llm_table(v3p)) if os.path.exists(v3p) else "*(not run)*"
+    v3 = pd.read_csv(v3p).iloc[0]
+    v1c = pd.read_csv(os.path.join(RES, "llm_summary_v1_allam_current_contexts.csv")).iloc[0]
+    ic3 = pd.read_csv(os.path.join(RES, "llm_insufficient_context_v3.csv"))
+    ic1 = pd.read_csv(os.path.join(RES, "llm_insufficient_context_v1_allam_current_contexts.csv"))
+    a3 = pd.read_csv(os.path.join(RES, "llm_answers_v3.csv"))
+    a1c = pd.read_csv(os.path.join(RES, "llm_answers_v1_allam_current_contexts.csv"))
+    a1c = a1c[(a1c["model"] == "allam-2-7b") & (a1c["style"] == "zero")]
+    ic1 = ic1[(ic1["model"] == "allam-2-7b") & (ic1["style"] == "zero")]
+    rep["ALLAM_FAITH_V3"] = pct(v3["faithfulness"])
+    rep["ALLAM_V1_CUR"] = (f"correctness {pct(v1c['correctness'])} (v3: {pct(v3['correctness'])}), faithfulness {pct(v1c['faithfulness'])} "
+                           f"(v3: {pct(v3['faithfulness'])}), insufficient-context refusal {pct(v1c['insufficient_context_refusal'])} "
+                           f"(v3: {pct(v3['insufficient_context_refusal'])})")
+    rep["ALLAM_FAIL_V1"] = str(int((~a1c["faithful"]).sum() + (~ic1["refused"]).sum()))
+    rep["ALLAM_FAIL_V3"] = str(int((~a3["faithful"]).sum() + (~ic3["refused"]).sum()))
     a1 = v1[(v1["model"] == "allam-2-7b") & (v1["style"] == "few")].iloc[0]
     rep["ALLAM_FAITH_V1"], rep["ALLAM_REFUSAL_V1"] = pct(a1["faithfulness"]), pct(a1["insufficient_context_refusal"])
     rows = []
@@ -109,7 +122,8 @@ def main():
     ex = pd.read_csv(os.path.join(RES, "explanations_summary.csv"))
     ex = ex.assign(model=ex["model"].map(SHORT))
     ex = ex.rename(columns={"version": "Prompt", "model": "Model", "fidelity_recall": "Fidelity (top-6 named)", "fidelity_precision": "Precision of named features",
-                            "causal_language_rate": "Causal wording", "probability_quoted": "Probability quoted", "mean_latency_s": "Mean latency (s)",
+                            "causal_language_rate": "Causal wording", "grounded_rate": "Grounded (all numbers in prompt)",
+                            "direction_ok_rate": "Directions right", "probability_quoted": "Probability quoted", "mean_latency_s": "Mean latency (s)",
                             "mean_input_tokens": "Input tokens", "mean_output_tokens": "Output tokens", "api_ok": "API ok"})
     ex["Prompt"] = "v" + ex["Prompt"].astype(str)
     rep["EXPLAIN_TABLE"] = "**Explanation metrics** (mean over the cases):\n\n" + md(ex)
@@ -120,7 +134,11 @@ def main():
     g.columns = ["Category", "Conversations", "Correct up to retrieval"]
     g["Correct up to retrieval"] = g["Correct up to retrieval"].map(pct)
     rep["QA_STAGES"] = "**Pipeline stages on the QA set (deployed system):**\n\n" + md(g)
-    ea = open(os.path.join(RES, "error_analysis.md")).read()
+    h1 = pd.read_csv(os.path.join(RES, "qa_pipeline_stages_heldout_run1.csv"))
+    hn = pd.read_csv(os.path.join(RES, "qa_pipeline_stages_heldout.csv"))
+    rep.update(HELDOUT_N=str(len(h1)), HELDOUT_RUN1=f"{int(h1['stage_ok'].sum())}/{len(h1)} = {pct(h1['stage_ok'].mean())}",
+               HELDOUT_NOW=f"{int(hn['stage_ok'].sum())}/{len(hn)}")
+    ea = open(os.path.join(RES, "error_analysis.md"), encoding="utf-8").read()
     ea = re.sub(r"^# Error analysis\s*", "", ea)
     rep["ERROR_ANALYSIS"] = re.sub(r"^## ", "### ", ea, flags=re.M).replace("\n### Failures found", "\n#### Failures found")
     for k in ("LLM_V1_NOTES", "EXPLAIN_NOTES"):
@@ -145,16 +163,30 @@ img{max-width:100%;display:block;margin:6px auto} figcaption{font-size:9pt;color
 """
 
 
+BROWSERS = ["/Applications/Google Chrome.app/Contents/MacOS/Google Chrome", r"C:\Program Files\Google\Chrome\Application\chrome.exe",
+            r"C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe", "/usr/bin/google-chrome", "/usr/bin/chromium"]
+
+
+def pandoc_exe():
+    """pandoc on PATH, else the binary bundled with pypandoc_binary (pip install pypandoc_binary)."""
+    import shutil
+    if shutil.which("pandoc"):
+        return "pandoc"
+    import pypandoc
+    return pypandoc.get_pandoc_path()
+
+
 def render(out_md):
     css = os.path.join(HERE, "style.css")
-    open(css, "w").write(CSS)
+    open(css, "w", encoding="utf-8").write(CSS)
     html = os.path.join(HERE, "report.html")
-    subprocess.run(["pandoc", out_md, "-o", html, "--standalone", "--embed-resources", "--css", css, "--resource-path", HERE,
+    subprocess.run([pandoc_exe(), out_md, "-o", html, "--standalone", "--embed-resources", "--css", css, "--resource-path", HERE,
                     "--metadata", "lang=en"], check=True, cwd=HERE)
-    chrome = "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome"
     pdf = os.path.join(HERE, "Milestone3_Report.pdf")
-    if os.path.exists(chrome):
-        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf}", "file://" + html],
+    chrome = next((c for c in BROWSERS if os.path.exists(c)), None)
+    if chrome:
+        url = "file:///" + html.replace(os.sep, "/").lstrip("/")
+        subprocess.run([chrome, "--headless=new", "--disable-gpu", "--no-pdf-header-footer", f"--print-to-pdf={pdf}", url],
                        check=True, capture_output=True)
         print("PDF ->", pdf)
     else:

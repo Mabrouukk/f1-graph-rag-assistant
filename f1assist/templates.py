@@ -138,6 +138,23 @@ RETURN c.constructor_name AS constructor, car_entries, classified_finishes, reli
 ORDER BY CASE $metric WHEN 'reliability' THEN reliability WHEN 'points' THEN points WHEN 'podiums' THEN podiums ELSE wins END DESC,
          points DESC LIMIT $limit""")
 
+_t(name="constructor_compare", intent="head_to_head", hops=3, required=("constructor_id", "constructor2_id"),
+   description="Two constructors side by side over a season / period (points, wins, podiums, reliability).",
+   scope="Every car entry of each team in the Results table; points are race points summed from results (no sprints, "
+         "no championship deductions); reliability = classified finishes / car entries.",
+   cypher=f"""
+MATCH (c:Constructor)<-[:FOR_CONSTRUCTOR]-(res:Result)-[:FOR_RACE]->(r:Race)-[:IN_SEASON]->(s:Season)
+MATCH (res)-[:HAS_STATUS]->(st:Status)
+WHERE c.constructorId IN [$constructor_id, $constructor2_id] AND {YEARS}
+WITH c, count(res) AS car_entries, count(DISTINCT r) AS races,
+     sum(CASE WHEN res.position = 1 THEN 1 ELSE 0 END) AS wins,
+     sum(CASE WHEN res.position <= 3 THEN 1 ELSE 0 END) AS podiums,
+     sum(coalesce(res.points, 0)) AS points,
+     sum(CASE WHEN {CLASSIFIED} THEN 1 ELSE 0 END) AS classified_finishes
+RETURN c.constructor_name AS constructor, races, car_entries, wins, podiums, points, classified_finishes,
+       round(toFloat(classified_finishes) / car_entries, 3) AS reliability
+ORDER BY points DESC LIMIT 2""")
+
 # ================================================================ head to head
 _t(name="head_to_head", intent="head_to_head", hops=4, required=("driver_id", "driver2_id"),
    description="Two drivers in the races they both entered (optionally only as teammates / at one team / in a period).",
@@ -243,6 +260,21 @@ WHERE {YEARS}
 WITH ci, d, count(res) AS wins, collect(s.year) AS seasons
 RETURN ci.circuit_name AS circuit, d.forename + ' ' + d.surname AS driver, wins, seasons
 ORDER BY wins DESC, driver LIMIT $limit""")
+
+_t(name="country_circuits", intent="circuit_facts", hops=3, required=("country",),
+   description="Circuits of one country and the number of championship races each hosted (optionally in a period).",
+   scope="Circuits whose country in the graph is the requested one and that hosted at least one championship race "
+         "in the period; total_races_in_country is the sum over those circuits.",
+   cypher=f"""
+MATCH (ci:Circuit {{circuit_country: $country}})<-[:AT_CIRCUIT]-(r:Race)-[:IN_SEASON]->(s:Season)
+WHERE {YEARS}
+WITH ci, count(r) AS races_held, min(s.year) AS first_season, max(s.year) AS last_season
+WITH collect({{circuit: ci.circuit_name, location: ci.circuit_loc, races_held: races_held, first_season: first_season,
+              last_season: last_season}}) AS rows, sum(races_held) AS total
+UNWIND rows AS row
+RETURN row.circuit AS circuit, row.location AS location, row.races_held AS races_held, row.first_season AS first_season,
+       row.last_season AS last_season, total AS total_races_in_country
+ORDER BY races_held DESC LIMIT 20""")
 
 # ================================================================ qualifying and grid
 _t(name="driver_qualifying_stats", intent="qualifying_grid", hops=3, required=("driver_id",),
@@ -385,6 +417,20 @@ RETURN s.year AS season, races, size(drivers) AS drivers, size(winners) AS diffe
        first_race_date, last_race_date
 ORDER BY season LIMIT 30""")
 
+_t(name="season_drivers", intent="season_history", hops=3,
+   description="Drivers who raced in a season / period, optionally only for one constructor (a team's line-up).",
+   scope="Everyone with a race entry in the Results table (substitutes included); races and points are counted for the "
+         "team asked about, or for all teams when none is given. drivers_in_total counts every driver found.",
+   cypher=f"""
+MATCH (s:Season)<-[:IN_SEASON]-(r:Race)<-[:FOR_RACE]-(res:Result)-[:BY_DRIVER]->(d:Driver)
+MATCH (res)-[:FOR_CONSTRUCTOR]->(c:Constructor)
+WHERE {YEARS} AND ($constructor_id IS NULL OR c.constructorId = $constructor_id)
+WITH d, collect(DISTINCT c.constructor_name) AS teams, count(DISTINCT r) AS races, sum(coalesce(res.points, 0)) AS points
+WITH collect({{driver: d.forename + ' ' + d.surname, teams: teams, races: races, points: points}}) AS rows, count(d) AS n
+UNWIND rows AS row
+RETURN row.driver AS driver, row.teams AS teams, row.races AS races, row.points AS points, n AS drivers_in_total
+ORDER BY races DESC, points DESC LIMIT 40""")
+
 _t(name="team_changes", intent="season_history", hops=4, required=("year_a", "year_b"),
    description="Drivers whose main team changed between two seasons (generalised Milestone 2 query 5).",
    scope="Main team = the constructor with the most entries for that driver in the season; only drivers who raced "
@@ -514,7 +560,8 @@ def route(intent: str, slots: dict, text: str, subtype_hint: str | None = None) 
     p = {"driver_id": slots.get("driver_id"), "driver2_id": slots.get("driver2_id"),
          "constructor_id": slots.get("constructor_id"), "circuit_id": slots.get("circuit_id"),
          "race_id": slots.get("race_id"), "year_from": slots.get("year_from"), "year_to": slots.get("year_to"),
-         "limit": slots.get("limit"), "race_name": slots.get("race_name")}
+         "limit": slots.get("limit"), "race_name": slots.get("race_name"),
+         "constructor2_id": slots.get("constructor2_id"), "country": slots.get("country")}
     if slots.get("season"):
         p["year_from"] = p["year_to"] = slots["season"]
     t = text.lower()
@@ -533,6 +580,14 @@ def route(intent: str, slots: dict, text: str, subtype_hint: str | None = None) 
     named = set(slots.get("_named", ["driver", "constructor"]))
     if leader and "driver" not in named:
         p["driver_id"] = None           # "who has the most ..." ranks drivers; a cached driver is not a filter
+    if p["constructor2_id"] is not None and p["driver_id"] is None and \
+            intent in ("head_to_head", "constructor_performance", "season_history") and not _has(t, r"chang|switch|moved"):
+        return pick("constructor_compare")                     # "Did Ferrari or Mercedes score more points in 2018?"
+    team_lineup = _has(t, r"\b(drive|drove|driven|race|raced|racing) for\b|\bline-?ups?\b|\bdrivers\b")
+    if intent == "driver_profile" and p["driver_id"] is None and p["constructor_id"] is not None and team_lineup:
+        return pick("season_drivers")                          # "Who drove for McLaren in 2020?"
+    if intent == "driver_profile" and p["year_from"] is not None and _has(t, r"\b(teams?|constructors?|cars?)\b|\b(drive|drove|race|raced|racing) for\b"):
+        return pick("driver_by_season")                        # "What team did Hamilton drive for in 2012?"
     if intent == "driver_performance":
         if p["driver_id"] is not None and not (leader and _has(t, r"\b(which|who) (driver|drivers)\b")):
             if (p["year_from"] != p["year_to"]) and _has(t, r"per season|each season|by season|each year|every season|year by year|season by season|per year"):
@@ -542,6 +597,8 @@ def route(intent: str, slots: dict, text: str, subtype_hint: str | None = None) 
             return pick("driver_leaderboard", metric=_metric(t))
         return pick("driver_stats")
     if intent == "constructor_performance":
+        if leader and "driver" not in named and _has(t, r"\b(which|what|who) (driver|drivers)\b|\bwho (scored|won|got|had|has)\b"):
+            return pick("driver_leaderboard", metric=_metric(t), driver_id=None)   # "Which driver scored the most points with McLaren?"
         if leader and "constructor" not in named:
             p["constructor_id"] = None
         if p["constructor_id"] is not None and not _has(t, r"\b(which|what) (team|constructor)s?\b"):
@@ -571,9 +628,13 @@ def route(intent: str, slots: dict, text: str, subtype_hint: str | None = None) 
             return pick("race_results", limit=p["limit"] or 3)
         return pick("race_results", limit=p["limit"] or 3)
     if intent == "circuit_facts":
+        if p["circuit_id"] is None and p["country"] is not None:
+            return pick("country_circuits")                    # "Which circuits are in Italy?"
         if _has(t, r"most (wins|victories|successful)|won (the )?most|who has won|winningest|most races at|most successful"):
             return pick("circuit_top_winners")
-        if _has(t, r"which races|list|what races|races (held|that took place)|took place|winners of") or \
+        if leader and _metric(t) in ("points", "podiums", "races"):
+            return pick("driver_leaderboard", metric=_metric(t))   # "Which driver scored the most points at Monza?"
+        if _has(t, r"which races|list|what races|races (held|that took place)|took place|winners of|\bwho won\b|\bwinners?\b") or \
                 (p["year_from"] is not None and not _has(t, r"how many")):
             return pick("circuit_races")
         return pick("circuit_info")
@@ -608,6 +669,10 @@ def route(intent: str, slots: dict, text: str, subtype_hint: str | None = None) 
             return pick("driver_pit_summary")
         return Route(T["race_fastest_stops"], p, missing="race_id")
     if intent == "season_history":
+        if p["country"] is not None and p["circuit_id"] is None and p["year_from"] is None and p["year_to"] is None:
+            return pick("country_circuits")                    # "How many races were held in Italy?"
+        if p["constructor_id"] is not None and team_lineup and not _has(t, r"chang|switch|moved"):
+            return pick("season_drivers")
         if _has(t, r"chang|switch|moved|move to|new team|swapped"):
             ya, yb = p["year_from"], p["year_to"]
             if ya is not None and ya == yb:

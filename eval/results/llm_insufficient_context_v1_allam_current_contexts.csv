@@ -1,0 +1,9 @@
+item,model,style,version,ok,refused,answer,latency_s,input_tokens,output_tokens
+ic1,allam-2-7b,zero,1,True,False,"In the 2021 Abu Dhabi Grand Prix, Max Verstappen secured the fastest pit stop among the drivers who finished on the podium. His pit stop time was 16.674 seconds. Scope: Pit stop times of top 3 finishers in the 2021 Abu Dhabi Grand Prix, excluding non-podium finishers and sprint race information.",0.31052494049072266,683,91
+ic2,allam-2-7b,zero,1,True,True,"In the 2020 season, Lewis Hamilton led the race for a total of 357 laps. 
+
+Lewis Hamilton led the most laps in the 2020 season, with a count of 357 laps. The knowledge graph does not provide information on the number of laps specifically in 2020 for Hamilton leading the race. Scope: The figures cover Lewis Hamilton's performance in the 2020 season, including the number of laps led, wins, podiums, points, average finish position, best finish, and number of DNFs.",0.33281993865966797,582,135
+ic3,allam-2-7b,zero,1,True,True,"In 2019, Ferrari's performance can be summarized as follows: They competed in 21 races, with 42 car entries. Ferrari achieved 3 race wins, 19 podiums, and a total of 504 points. Their reliability was 85.7%, with 6 DNFs (Did Not Finish). 
+
+Scope: The provided data covers Ferrari's performance in the 2019 Formula 1 season, including wins, podiums, points, DNFs, and reliability. It does not include individual driver performances or specific car numbers.",0.36655592918395996,560,137
+ic4,allam-2-7b,zero,1,True,False,"In the 2021 British Grand Prix, Lewis Hamilton from Mercedes secured the first position, followed by Charles Leclerc from Ferrari in second place. Valtteri Bottas from Mercedes completed the podium in third place. Scope: The information provided covers the race results of the mentioned Grand Prix, including the winner, positions, and constructors.",0.37854433059692383,659,78

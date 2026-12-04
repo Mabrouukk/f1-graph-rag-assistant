@@ -15,7 +15,7 @@
      "expect": "answer", "gold": {"template": "driver_leaderboard", "params": {"year_from": 2010, "year_to": 2015, "metric": "wins"}}, "answer_columns": ["driver", "wins"], "k": 1},
 
     {"id": "cp1", "intent": "constructor_performance", "category": "standard", "turns": ["How reliable was Williams between 2014 and 2021?"],
-     "expect": "answer", "gold": {"template": "constructor_stats", "params": {"constructor": "williams", "year_from": 2014, "year_to": 2021}}, "answer_columns": ["classified_finishes", "car_entries"], "k": 1},
+     "expect": "answer", "gold": {"template": "constructor_stats", "params": {"constructor": "williams", "year_from": 2014, "year_to": 2021}}, "answer_columns": ["reliability"], "k": 1},
     {"id": "cp2", "intent": "constructor_performance", "category": "standard", "turns": ["How many points did Ferrari score in 2019?"],
      "expect": "answer", "gold": {"template": "constructor_stats", "params": {"constructor": "ferrari", "season": 2019}}, "answer_columns": ["points"], "k": 1},
     {"id": "cp3", "intent": "constructor_performance", "category": "follow-up", "turns": ["How many wins did Red Bull get in 2023?", "What about 2022?"],

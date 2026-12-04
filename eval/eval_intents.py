@@ -95,7 +95,7 @@ def main():
         print(f"{name:42s} accuracy {s['accuracy']:.3f} | abstained {s['abstained']:.3f} | acc. when answering "
               f"{s['accuracy_when_answering']:.3f} | {s['ms_per_question']} ms/question")
     pd.DataFrame(details).to_csv(os.path.join(OUT, "intent_predictions.csv"), index=False)
-    json.dump(rows, open(os.path.join(OUT, "intent_summary.json"), "w"), indent=2)
+    json.dump(rows, open(os.path.join(OUT, "intent_summary.json"), "w", encoding="utf-8"), indent=2)
     errs = pd.DataFrame(details)
     for name in approaches:
         wrong = errs[errs[name] != errs["true"]][["question", "true", name]]

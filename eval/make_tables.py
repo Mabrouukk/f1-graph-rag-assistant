@@ -56,11 +56,11 @@ def main():
             res = t.text if len(t.text) <= 120 else t.text[:120].rsplit(" ", 1)[0] + " …"
         lines.append(f"| {intent} | {ents} | {', '.join(tpls) or '-'} | {hops or '-'} | {NEW_VS_M2[intent]} | {q} | {res.replace('|', '/')} |")
     md = "\n".join(lines)
-    open(os.path.join(RESULTS, "question_types.md"), "w").write(md + "\n")
+    open(os.path.join(RESULTS, "question_types.md"), "w", encoding="utf-8").write(md + "\n")
     cat = ["| Template | Intent | Required parameters | Hops | Subgraph | Description |", "|---|---|---|---|---|---|"]
     for r in template_table():
         cat.append(f"| {r['template']} | {r['intent']} | {r['required']} | {r['hops']} | {'yes' if r['graph'] else 'value'} | {r['description']} |")
-    open(os.path.join(RESULTS, "templates.md"), "w").write("\n".join(cat) + "\n")
+    open(os.path.join(RESULTS, "templates.md"), "w", encoding="utf-8").write("\n".join(cat) + "\n")
     print(md)
     multi = [x.name for x in T.values() if x.hops >= 2]
     multi_ent = [x.name for x in T.values() if len(x.required) >= 2]

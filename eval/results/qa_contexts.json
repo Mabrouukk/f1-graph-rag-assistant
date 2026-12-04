@@ -286,8 +286,7 @@
    }
   ],
   "answer_columns": [
-   "classified_finishes",
-   "car_entries"
+   "reliability"
   ],
   "k": 1,
   "retrieval_ok": true

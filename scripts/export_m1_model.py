@@ -124,7 +124,7 @@ def main():
         "library_versions": {"sklearn": __import__("sklearn").__version__, "pandas": pd.__version__,
                              "numpy": np.__version__, "shap": __import__("shap").__version__},
     }
-    json.dump(meta, open(os.path.join(OUT, "metadata.json"), "w"), indent=2)
+    json.dump(meta, open(os.path.join(OUT, "metadata.json"), "w", encoding="utf-8"), indent=2)
     print("saved to", OUT)
 
 

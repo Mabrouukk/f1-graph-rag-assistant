@@ -2,8 +2,10 @@
 against the gold template (intent -> entities -> template/query -> rows). Saves the retrieved contexts
 (eval/results/qa_contexts.json) so that every language model is later compared on the SAME prompts and the
 SAME retrieved rows, and writes the stage-level error analysis.
-    python eval/eval_qa.py
+    python eval/eval_qa.py                                   # the main test set
+    python eval/eval_qa.py --testset eval/qa_heldout.json    # the held-out set (written after the fixes, never tuned on)
 """
+import argparse
 import json
 import os
 
@@ -14,11 +16,12 @@ from f1assist.kg import get_kg
 from f1assist.pipeline import Session, handle
 from f1assist.templates import T
 
-ID_KEYS = ["driver_id", "driver2_id", "constructor_id", "circuit_id", "race_id", "year_from", "year_to"]
+ID_KEYS = ["driver_id", "driver2_id", "constructor_id", "constructor2_id", "circuit_id", "country", "race_id", "year_from", "year_to"]
 
 
-def main():
-    ts = load_testset()
+def main(testset=None):
+    ts = load_testset(testset)
+    tag = "" if not testset else "_" + os.path.splitext(os.path.basename(testset))[0].replace("qa_", "")
     kg = get_kg()
     out, contexts = [], []
     for item in ts["items"]:
@@ -67,15 +70,15 @@ def main():
                 elif tr.get("rows") != gold_rows[: len(tr.get("rows"))] and tr.get("rows")[:1] != gold_rows[:1]:
                     rec.update(stage_ok=False, failure_stage="query", detail="rows differ from the gold template's rows")
             if final.kind == "answer":
-                contexts.append({"id": item["id"], "intent": item["intent"], "category": item["category"], "question": final.message,
+                contexts.append({"id": item["id"], "intent": item["intent"], "category": item["category"], "question": tr.get("answering", final.message),
                                  "conversation": item["turns"], "pipeline_intent": tr["intent"], "template": tr["template"],
                                  "template_description": tr["template_description"], "scope": tr["scope"], "slots": tr["slots"],
                                  "rows": tr["rows"], "gold_rows": gold_rows, "answer_columns": item["answer_columns"], "k": item["k"],
                                  "retrieval_ok": rec["stage_ok"]})
         out.append(rec)
     df = pd.DataFrame(out)
-    df.to_csv(os.path.join(RESULTS, "qa_pipeline_stages.csv"), index=False)
-    json.dump(contexts, open(os.path.join(RESULTS, "qa_contexts.json"), "w"), indent=1, ensure_ascii=False, default=str)
+    df.to_csv(os.path.join(RESULTS, f"qa_pipeline_stages{tag}.csv"), index=False)
+    json.dump(contexts, open(os.path.join(RESULTS, f"qa_contexts{tag}.json"), "w", encoding="utf-8"), indent=1, ensure_ascii=False, default=str)
     print(f"{len(df)} test conversations | retrieval stage correct: {df['stage_ok'].mean():.1%}")
     print(df.groupby("category")["stage_ok"].agg(["count", "mean"]).round(3).to_string())
     bad = df[~df["stage_ok"]]
@@ -89,4 +92,6 @@ def main():
 
 
 if __name__ == "__main__":
-    main()
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--testset", default=None, help="default: eval/qa_testset.json")
+    main(ap.parse_args().testset)

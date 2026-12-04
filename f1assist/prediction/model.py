@@ -24,7 +24,7 @@ warnings.filterwarnings("ignore")
 
 @lru_cache(maxsize=1)
 def load():
-    meta = json.load(open(os.path.join(MODELS_DIR, "metadata.json")))
+    meta = json.load(open(os.path.join(MODELS_DIR, "metadata.json"), encoding="utf-8"))
     pipe = joblib.load(os.path.join(MODELS_DIR, "podium_pipeline.joblib"))
     background = pd.read_csv(os.path.join(MODELS_DIR, "shap_background.csv"))[meta["features"]]
     lime_train = pd.read_csv(os.path.join(MODELS_DIR, "lime_training.csv"))[meta["features"]]
