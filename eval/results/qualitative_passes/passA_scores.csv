@@ -1,0 +1,149 @@
+blind_id,fluency,causal,note
+A000,1,N,wrong driver pair; raw JSON pasted; echoes "And in 2020?"
+A001,5,N,
+A002,5,N,
+A003,2,N,"broken opening ""In the 2020,""; stray brace; no direct answer first"
+A004,4,N,"redundant ""finishing in position 1"""
+A005,4,N,"""701.0"" number format"
+A006,5,N,
+A007,5,N,
+A008,5,N,
+A009,5,N,
+A010,5,N,
+A011,4,N,reliability given as raw decimal
+A012,4,N,correct but long; quoted status strings
+A013,5,N,
+A014,1,N,"not an answer to the question; ""finished 1st, 2nd, and 3rd"" is nonsense"
+A015,3,N,"list-like dump; awkward ""Starting from pole position, he made it to the first position 1 time"""
+A016,5,N,
+A017,5,N,
+A018,5,N,
+A019,5,N,
+A020,2,N,contradictory seasons; split paragraph
+A021,4,N,technical parenthesis
+A022,4,N,"scope wording ""driver profile fields"""
+A023,5,N,
+A024,2,N,answers a different question; second paragraph repeats with a wrong year
+A025,5,N,
+A026,4,N,pipeline refusal: clear but long and generic
+A027,5,N,
+A028,5,N,
+A029,5,N,
+A030,5,N,
+A031,3,N,"repetitive ""won as well""; odd scope line"
+A032,4,N,ISO dates; scope says how the winner is defined but no winner given
+A033,1,N,raw JSON; unrelated Norris sentence
+A034,5,N,
+A035,1,N,off-topic and self-contradictory
+A036,5,N,
+A037,1,N,three repeated paragraphs; does not answer
+A038,4,N,"""504.0""; internal ""Results table"""
+A039,2,N,wrong season; contradictory follow-on sentence
+A040,5,N,
+A041,4,N,wordy scope
+A042,5,N,
+A043,5,N,
+A044,4,N,ISO dates
+A045,5,N,
+A046,2,N,irrelevant sentence about French GP
+A047,5,N,
+A048,5,N,
+A049,1,N,incoherent
+A050,4,N,pipeline refusal
+A051,3,N,"""In the 2014 to 2021"" broken; list-like"
+A052,2,N,names the wrong teammate and then says there is no data
+A053,2,N,"list dump of every column; ""for McLaren"" is wrong"
+A054,3,N,odd closing sentence about Norris
+A055,4,N,"internal ""Results table"""
+A056,5,N,
+A057,4,N,correct but long scope
+A058,5,N,
+A059,4,N,scope lists internal fields
+A060,5,N,
+A061,2,N,sentence repeated; wrong team
+A062,1,N,garbled; unclosed parenthesis
+A063,5,N,
+A064,5,N,
+A065,4,N,"""Driver node"" in scope"
+A066,4,N,**bold** markup
+A067,5,N,
+A068,3,N,podium listed in reverse order; odd scope
+A069,5,N,
+A070,4,N,"internal ""Results table"""
+A071,2,N,does not say who won; confusing
+A072,2,N,rambling; repeats itself
+A073,5,N,
+A074,5,N,
+A075,5,N,
+A076,3,N,long; irrelevant 2020 sentence
+A077,4,N,"internal ""Results table"""
+A078,5,N,
+A079,5,N,
+A080,4,N,long list of runners-up
+A081,5,N,
+A082,4,N,technical scope
+A083,5,N,
+A084,5,N,
+A085,5,N,
+A086,5,N,"""due to fuel pressure"" is the recorded status, not causal claim"
+A087,5,N,
+A088,4,N,inline numbered list
+A089,3,N,wrong year; terse
+A090,2,N,raw dates; stray brace
+A091,4,N,"""pit-lane seconds"" awkward"
+A092,3,N,does not lead with the answer; verbose
+A093,2,N,echoes the follow-up question
+A094,1,N,repetitive invented paragraphs
+A095,5,N,
+A096,4,N,"internal ""Results table"""
+A097,5,N,
+A098,2,N,confusing; mixes two races
+A099,3,N,odd extra sentence
+A100,2,N,confusing scope claims
+A101,5,N,
+A102,4,N,technical scope
+A103,1,N,answers a different question
+A104,5,N,
+A105,5,N,
+A106,5,N,
+A107,5,N,
+A108,5,N,
+A109,4,N,ISO date
+A110,4,N,"""504.0"""
+A111,4,N,pipeline refusal
+A112,2,N,repeated paragraph; unrelated Norris figures
+A113,5,N,
+A114,4,N,**bold** markup
+A115,2,N,answers about one driver instead of the team
+A116,5,N,
+A117,5,N,
+A118,5,N,
+A119,5,N,
+A120,1,N,"""Red Bull's driver Lando Norris""; echoes the follow-up"
+A121,5,N,
+A122,5,N,
+A123,4,N,"""Driver node"" in scope"
+A124,5,N,
+A125,5,N,
+A126,5,N,
+A127,5,N,
+A128,4,N,"internal ""Results table"""
+A129,5,N,
+A130,4,N,ISO date
+A131,4,N,"internal ""Results table"""
+A132,5,N,
+A133,5,N,
+A134,4,N,pipeline refusal
+A135,5,N,
+A136,4,N,"internal ""Results table"""
+A137,5,N,
+A138,5,N,
+A139,5,N,
+A140,5,N,
+A141,5,N,
+A142,5,N,
+A143,5,N,
+A144,2,N,answers about drivers instead of teams; extra 2020 paragraph
+A145,4,N,ISO date
+A146,4,N,one very long sentence
+A147,5,N,

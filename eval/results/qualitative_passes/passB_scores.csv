@@ -1,0 +1,149 @@
+blind_id,fluency,causal,note
+cp2-w,4,N,"internal ""Results table"""
+cp2-x,3,N,"""504.0"" and ""Results table"""
+cp2-y,1,N,"answers about one driver, not the team"
+cp2-z,4,N,"""504.0"""
+pr4-w,4,N,"""Driver node"" in scope"
+pr4-x,4,N,scope lists unrelated fields
+pr4-y,2,N,long career summary plus an unrelated 2020 paragraph
+pr4-z,5,N,
+rf1-w,4,N,"redundant ""finishing in position 1"""
+rf1-x,5,N,
+rf1-y,1,N,never names the winner; mentions 2020
+rf1-z,5,N,
+cf4-w,4,N,ISO dates
+cf4-x,3,N,"""won as well"" repetitive"
+cf4-y,3,N,ISO dates; scope defines winner but none given
+cf4-z,5,N,ISO dates but the most complete
+rf4-w,5,N,
+rf4-x,1,N,wrong driver and team; paragraph repeated
+rf4-y,4,N,less clear about who retired
+rf4-z,4,N,quoted status strings
+hh3-w,5,N,
+hh3-x,5,N,
+hh3-y,5,N,
+hh3-z,1,N,wrong driver pair; raw JSON; echoes a follow-up
+sh3-w,5,N,
+sh3-x,3,N,"""Six drivers"" but lists three"
+sh3-y,5,N,
+sh3-z,1,N,garbled; unclosed parenthesis
+qg2-w,4,N,technical parenthesis
+qg2-x,5,N,
+qg2-y,2,N,does not lead with the pole sitter; verbose
+qg2-z,5,N,
+hh1-w,5,N,
+hh1-x,2,N,mixes seasons; confusing
+hh1-y,5,N,
+hh1-z,5,N,
+hh4-w,5,N,
+hh4-x,5,N,
+hh4-y,3,N,odd sentence about 2020
+hh4-z,5,N,
+oos4-w,4,N,pipeline refusal: clear but long and generic
+dp1-w,5,N,
+dp1-x,2,N,wrong team; dumps every column
+dp1-y,5,N,
+dp1-z,4,N,"internal ""Results table"""
+rf3-w,5,N,
+rf3-x,4,N,technical parenthesis in scope
+rf3-y,2,N,wrong driver; irrelevant French GP sentence
+rf3-z,5,N,
+oos3-w,4,N,pipeline refusal
+cf3-w,5,N,
+cf3-x,4,N,**bold** markup
+cf3-y,1,N,answers a different question
+cf3-z,5,N,
+qg3-w,5,N,
+qg3-x,5,N,
+qg3-y,4,N,long
+qg3-z,1,N,wrong driver; mixes two races
+sh4-w,5,N,
+sh4-x,1,N,wrong season
+sh4-y,4,N,"""701.0"""
+sh4-z,5,N,
+ps4-w,5,N,
+ps4-x,5,N,
+ps4-y,2,N,answers about drivers instead of teams
+ps4-z,5,N,
+ps1-w,2,N,irrelevant sentences; odd scope
+ps1-x,4,N,"""pit-lane seconds"" awkward"
+ps1-y,5,N,
+ps1-z,5,N,
+cf2-w,5,N,
+cf2-x,1,N,answers a different question
+cf2-y,5,N,
+cf2-z,5,N,
+pr1-w,4,N,"""Driver node"" in scope"
+pr1-x,2,N,contradictory 2020 sentence
+pr1-y,5,N,
+pr1-z,4,N,technical scope
+cp4-w,5,N,
+cp4-x,5,N,
+cp4-y,1,N,"answers about drivers, not teams"
+cp4-z,5,N,
+ps3-w,5,N,
+ps3-x,5,N,
+ps3-y,1,N,wrong measure; repeated paragraph
+ps3-z,5,N,
+oos2-w,4,N,pipeline refusal
+rf2-w,5,N,
+rf2-x,3,N,podium in reverse order; odd scope
+rf2-y,5,N,
+rf2-z,4,N,inline numbered list
+dp3-w,3,N,list-like dump; awkward pole sentence
+dp3-x,5,N,
+dp3-y,5,N,
+dp3-z,4,N,"internal ""Results table"""
+dp2-w,5,N,
+dp2-x,2,N,wrong figures; echoes the follow-up
+dp2-y,5,N,
+dp2-z,5,N,
+pr2-w,5,N,
+pr2-x,5,N,
+pr2-y,4,N,scope does not fit
+pr2-z,1,N,three invented paragraphs
+cf1-w,4,N,scope does not fit
+cf1-x,5,N,
+cf1-y,1,N,nonsense
+cf1-z,5,N,
+sh2-w,5,N,
+sh2-x,4,N,"internal ""Results table"""
+sh2-y,4,N,"internal ""Results table"""
+sh2-z,2,N,raw dates; stray brace
+oos1-w,4,N,pipeline refusal
+qg4-w,5,N,
+qg4-x,4,N,technical scope
+qg4-y,1,N,raw JSON; unrelated Norris sentence
+qg4-z,5,N,
+cp3-w,5,N,
+cp3-x,4,N,"internal ""Results table"""
+cp3-y,1,N,"""Red Bull's driver Lando Norris""; echoes the follow-up"
+cp3-z,5,N,
+pr3-w,5,N,
+pr3-x,5,N,
+pr3-y,5,N,
+pr3-z,2,N,rambling; repeats itself
+cp1-w,5,N,
+cp1-x,3,N,"""In the 2014 to 2021"" broken; list-like"
+cp1-y,5,N,
+cp1-z,4,N,long scope
+dp4-w,1,N,answers a different question
+dp4-x,5,N,
+dp4-y,5,N,
+dp4-z,4,N,**bold** markup
+ps2-w,1,N,broken opening; stray brace
+ps2-x,5,N,
+ps2-y,5,N,
+ps2-z,5,N,
+hh2-w,5,N,
+hh2-x,5,N,
+hh2-y,4,N,one very long sentence
+hh2-z,1,N,"wrong teammate, then says there is no data"
+qg1-w,5,N,
+qg1-x,5,N,
+qg1-y,4,N,technical scope
+qg1-z,1,N,repeated paragraph; unrelated Norris figures
+sh1-w,5,N,
+sh1-x,5,N,
+sh1-y,3,N,odd closing sentence about Norris and 2020
+sh1-z,4,N,"internal ""Results table"""

@@ -4,8 +4,10 @@ compared model to the 4 questions per intent (9 graph intents + out-of-scope = 4
     python eval/qualitative_sheet.py            # prints the items and writes eval/results/qualitative_sheet.csv
     python eval/qualitative_sheet.py --summary  # after both raters filled the sheet: mean fluency, agreement, causal flags
 
-The scores are filled in BY HAND (rater1_fluency, rater2_fluency, causal_language Y/N). The auto_causal_hint
-column is only a keyword hint for the raters, not a score.
+The score columns are rater1_fluency, rater2_fluency (1-5) and causal_language (Y/N). In the submitted sheet they
+were filled in two passes with the model names hidden: rater1 = pass A (each answer alone, shuffled order),
+rater2 = pass B (the answers to one question side by side). The files are in eval/results/qualitative_passes/.
+The auto_causal_hint column is only a keyword hint, not a score.
 
 Fluency rubric
  5  natural, clear and concise; reads like a knowledgeable person; no awkward phrasing

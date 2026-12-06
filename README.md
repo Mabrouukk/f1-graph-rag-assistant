@@ -110,8 +110,8 @@ python eval_llm.py --version 1         # Part 3: 4 models x zero/few-shot, first
 python eval_llm.py --version 2         # Part 3: after the improvement
 python eval_llm.py --version 3 --styles zero --models allam-2-7b   # deployed prompt v3 for the 7B model
 python eval_explanations.py            # explanation fidelity, grounding, directions, causal wording (7 cases x prompts v1-v4)
-python qualitative_sheet.py            # prints the 40 items and writes the sheet for two raters
-python qualitative_sheet.py --summary  # after the raters filled it in
+python qualitative_sheet.py            # prints the 40 items and writes the sheet (two score columns)
+python qualitative_sheet.py --summary  # after both score columns are filled in
 python make_tables.py                  # question-type table for the report
 python error_analysis.py && python plot_results.py
 python ../report/build_report.py       # fills report_template.md -> report.md + Milestone3_Report.pdf
@@ -130,12 +130,12 @@ LLM calls are cached in `eval/results/llm_cache.jsonl`, so re-running the script
 | Grounded answers, 36 answerable items × 4 models | gpt-oss-20b, gpt-oss-120b, Qwen 27B: **faithfulness 100%**, correctness 93–99%, say "not in the data" for 4/4 insufficient-context questions; ALLaM-7B is the least faithful (72% with the deployed prompt v3, zero-shot) |
 | Zero- vs few-shot | v1 few-shot hurt the gpt-oss models (copied an example on follow-ups); the v2 fixes made few-shot the best setting for them (gpt-oss-20b 98.6%); the 7B model copies example entities, so it is prompted zero-shot |
 | Explanations, 7 driver-race cases × 4 models | probability and class always quoted correctly; no causal wording from the three larger models; the plain-language prompts are shorter and more precise but name fewer contributors; v4 (facts as sentences, signed values spelled out, direction rules) is deployed for the three larger models (every number grounded, all directions right), v3 for ALLaM |
-| Qualitative sheet, 40 questions, 148 rated answers, 2 raters | mean fluency: Qwen 4.82 · gpt-oss-120b 4.58 · gpt-oss-20b 4.51 · refusals 4.00 · ALLaM-7B 2.04; no causal wording (see the note below on the LLM-suggested scores) |
+| Qualitative sheet, 40 questions, 148 rated answers, 2 rating passes | mean fluency: Qwen 4.75 · gpt-oss-120b 4.65 · gpt-oss-20b 4.64 · refusals 4.00 · ALLaM-7B 1.81; no causal wording (see the note below) |
 | Podium model (loaded from file) | identical to Milestone 1: test PR-AUC 0.726, ROC-AUC 0.937, F1 0.665, threshold 0.217 |
 
 Result files: `eval/results/` (`intent_summary.json`, `qa_pipeline_stages.csv`, `qa_pipeline_stages_heldout*.csv`, `llm_summary_v1/v2/v3.csv`, `llm_answers_*.csv`, `explanations*.csv`, `error_analysis.md`, `qualitative_sheet.csv`, `qualitative_summary.csv`).
 
-**Qualitative sheet:** two team members (Mahmoud Ghobashy, Omar Salah) rated all 148 answers in `eval/results/qualitative_sheet.csv` in separate passes. With the instructor's permission, both were shown LLM-suggested scores (`qualitative_sheet_suggestions.csv`) and accepted or changed them, so the agreement figures (kappa 0.994) mostly reflect the shared suggestions, not independent inter-rater reliability. Summary: `eval/results/qualitative_summary.csv`.
+**Qualitative sheet:** all 148 answers in `eval/results/qualitative_sheet.csv` were rated in two passes, with model names hidden. Pass A (`rater1_fluency`) scored each answer alone, in shuffled order. Pass B (`rater2_fluency`) compared the answers to each question side by side, then scored them. Agreement between the passes: quadratic kappa 0.946. Blind files and keys: `eval/results/qualitative_passes/`. Summary: `eval/results/qualitative_summary.csv`.
 
 
 ## Repository layout
