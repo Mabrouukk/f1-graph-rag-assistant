@@ -389,21 +389,20 @@ def prediction_view():
         m3.metric("Actual finish", f"P{fp}" + (" 🏆" if fp and fp <= 3 else "") if fp else "—", help=a.get("status"))
     else:
         m3.metric("Actual finish", "unknown", help="race not in the knowledge graph (or no race selected)")
-    # explanation first (full width), then the plots at full width so their labels stay readable
-    right = st.container()
-    left = st.container()
+    # local explanation plot beside the language-model explanation (section 5 of the milestone)
+    left, right = st.columns([1.15, 1], gap="large")
     with left:
         tab1, tab2 = st.tabs(["SHAP (local)", "LIME (local)"])
         with tab1:
             import shap
-            fig = plt.figure(figsize=(10, 5.5))
+            fig = plt.figure(figsize=(8, 6))
             shap.plots.waterfall(out["shap"]["explanation"], max_display=10, show=False)
             plt.title(f"SHAP waterfall – {res['driver']}" + (f", {res['race']}" if res["race"] else ""), fontsize=10)
             st.pyplot(plt.gcf(), clear_figure=True)
             st.caption("Probability units; starts at the average prediction on the background rows (base value). Same permutation-SHAP setup as Milestone 1.")
         with tab2:
             w = pd.DataFrame(out["lime"]["weights"], columns=["condition", "weight"]).iloc[::-1]
-            fig, ax = plt.subplots(figsize=(10, 5))
+            fig, ax = plt.subplots(figsize=(8, 5.5))
             ax.barh(w["condition"], w["weight"], color=["#2a78d6" if v > 0 else "#e34948" for v in w["weight"]])
             ax.axvline(0, color="#898781", linewidth=1)
             ax.set_xlabel("LIME weight")
