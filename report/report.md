@@ -8,8 +8,8 @@ subtitle: "ACL Milestone 3 · German University in Cairo · Dr. Nourhan Ehab"
 | Part | Owner |
 |---|---|
 | 1 – Intent classification and entity extraction | Mahmoud Ahmed Mabrouk Ghobashy (58-2432) |
-| 2 – Graph retrieval, podium prediction and explanation, QA test set, error analysis | Marawan Lasheen (58-6465) |
-| 3 – LLM layer, model comparison, zero/few-shot, metrics, before/after | Zain Abdullah (58-0726) |
+| 2 – Graph retrieval, podium prediction and explanation, QA test set, error analysis | Zain Abdullah (58-0726) |
+| 3 – LLM layer, model comparison, zero/few-shot, metrics, before/after | Marawan Lasheen (58-6465) |
 | 4 – Session state, follow-ups, clarification, logging, Streamlit app, input validation | Omar Salah (58-6370) |
 
 # 1. Overview
