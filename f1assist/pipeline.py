@@ -202,6 +202,8 @@ def merge_slots(session: Session, ex: E.Extraction, intent: str, followup: bool,
         slots["race_names"] = ex.race_names
         if ex.circuit is None:
             slots.pop("circuit_id", None)
+        if ex.country is None:
+            slots.pop("country", None)     # a newly named race replaces a cached country (Monaco → "2024 Miami GP")
     _set_time(slots, ex)
     if ex.limit:
         slots["limit"] = ex.limit
@@ -475,7 +477,7 @@ def _answer(message, intent, slots, session: Session, models, few_shot, prompt_v
                "constructor_id": slots.get("constructor_id"), "season": slots.get("season"),
                "grid_pos": ex.grid if ex else None, "quali_pos": ex.quali if ex else None,
                "pit_lane_start": bool(ex and ex.pit_lane)}
-        session.intent, session.cache = intent, {**session.cache, **{k: v for k, v in slots.items() if k in SLOT_KEYS}}
+        session.intent, session.cache = intent, {k: v for k, v in slots.items() if k in SLOT_KEYS}   # slots already hold the reused cache
         who = E.driver_name(pre["driver_id"])
         where = E.race_label(pre["race_id"]) if pre["race_id"] else "a race you choose"
         turn = Turn("prediction", shown, f"Opening the prediction view for {who} at {where}. Check the pre-filled "

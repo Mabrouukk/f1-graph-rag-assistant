@@ -194,6 +194,13 @@ def test_followup_keeps_cached_season_for_ambiguous_name():
     assert t.kind == "answer" and t.trace["rows"][0]["driver"] == "Max Verstappen"
 
 
+def test_new_race_replaces_cached_country():
+    s = Session()
+    handle("Who won the 2025 Monaco Grand Prix?", s, call_llm=False)
+    handle("Predict Norris at the 2024 Miami Grand Prix starting from P3", s, call_llm=False)
+    assert "country" not in s.cache_view() and "Miami" in s.cache_view()["race"]
+
+
 def test_followup_keeps_sub_question():
     t = _run("Which team was the most reliable between 2014 and 2021?", "And since 2018?")[-1]
     assert t.trace["template"] == "constructor_leaderboard" and t.trace["params"]["metric"] == "reliability"
